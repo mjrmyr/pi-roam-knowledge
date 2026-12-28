@@ -1,0 +1,7 @@
+{
+	"name": "mjrmyr.knowledge",
+	"version": "0.1.0",
+	"title": "Knowledge",
+	"description": "Write linked Markdown notes and explore them with Pi.",
+	"requires": ["pi.markdown-documents", "pi.sessions", "pi.transcript"]
+}
