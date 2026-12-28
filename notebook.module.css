@@ -1,0 +1,152 @@
+.book {
+	--line: color-mix(in srgb, currentColor 14%, transparent);
+	--wash: color-mix(in srgb, currentColor 6%, transparent);
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+.book > header,
+.body > main > section {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--line);
+	overflow: auto;
+	flex-shrink: 0;
+}
+.book > header button:first-child {
+	margin-right: auto;
+}
+.book :where(header, nav, footer, .start, section, form, footer div) > button {
+	background: transparent;
+	border: none;
+	color: inherit;
+	padding: 7px 10px;
+	border-radius: 7px;
+	font: inherit;
+	cursor: pointer;
+	white-space: nowrap;
+}
+.book button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+.book :where(header, nav, footer, .start, section) button:where(:hover, [aria-pressed="true"], [aria-current="true"]) {
+	background: var(--wash);
+	color: var(--semantic-color-text-link);
+}
+.body {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+	position: relative;
+}
+.body > nav {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	width: clamp(170px, 20vw, 270px);
+	padding: 12px;
+	border-right: 1px solid var(--line);
+	overflow: auto;
+}
+.body > nav > button {
+	text-align: left;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	flex: none;
+}
+.body > nav input {
+	background: var(--wash);
+	padding: 9px 10px;
+	border-radius: 7px;
+	border: 1px solid var(--line);
+	width: 100%;
+	font: inherit;
+	color: inherit;
+	box-sizing: border-box;
+}
+.body > nav input[type="search"] {
+	margin-bottom: 10px;
+}
+.body > main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+.body > main > section {
+	justify-content: space-between;
+	border: none;
+	padding: 20px 6% 10px;
+}
+.body h2 {
+	font-size: 21px;
+	line-height: 1.3;
+	letter-spacing: -0.03em;
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.editor {
+	flex: 1;
+	min-height: 0;
+	margin: 8px 5%;
+}
+.body > main > footer {
+	padding: 14px 6%;
+	border-top: 1px solid var(--line);
+	color: var(--semantic-color-text-secondary);
+	max-height: 28%;
+	overflow: auto;
+}
+.body > main > footer button {
+	color: var(--semantic-color-text-link);
+}
+.start {
+	margin: auto;
+	max-width: 330px;
+	padding: 25px;
+	line-height: 1.6;
+}
+.book .start button,
+.body > nav > button:first-child {
+	background: var(--wash);
+	color: var(--semantic-color-text-link);
+}
+.body > aside {
+	width: clamp(320px, 34vw, 650px);
+	min-width: 0;
+	border-left: 1px solid var(--line);
+	overflow: hidden;
+}
+@media (max-width: 950px) {
+	.body > aside {
+		position: absolute;
+		inset: 0 0 0 auto;
+		z-index: 3;
+		background: var(--semantic-color-background-canvas);
+		width: min(440px, 100%);
+	}
+}
+@media (max-width: 650px) {
+	.body > nav {
+		position: absolute;
+		inset: 0;
+		width: auto;
+		z-index: 2;
+		background: var(--semantic-color-background-canvas);
+	}
+	.book > header {
+		gap: 0;
+		padding: 5px;
+	}
+	.book > header > button[type="button"] {
+		padding: 7px;
+	}
+}
