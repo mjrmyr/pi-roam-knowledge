@@ -1,7 +1,7 @@
 .book {
 	--line: color-mix(in srgb, currentColor 14%, transparent);
 	--wash: color-mix(in srgb, currentColor 6%, transparent);
-	--inset: clamp(14px, 4%, 32px);
+	--inset: clamp(16px, 2vw, 32px);
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -11,8 +11,7 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 .body,
-.work,
-.panes {
+.work {
 	display: flex;
 	flex: 1;
 	min-height: 0;
@@ -24,7 +23,7 @@
 .work {
 	flex-direction: column;
 }
-.book :where(.phoneDestinations, .noteHeading, .heading, .links, .draftActions, .paneTitle) button,
+.book :where(.phoneDestinations, .heading, .links, .draftActions) button,
 .noteRow {
 	border: 0;
 	background: transparent;
@@ -34,7 +33,7 @@
 	border-radius: 6px;
 	padding: 8px 10px;
 }
-.book :where(.phoneDestinations, .noteHeading, .heading, .links, .draftActions, .paneTitle) button:hover,
+.book :where(.phoneDestinations, .heading, .links, .draftActions) button:hover,
 .noteRow:hover {
 	background: var(--wash);
 	color: var(--semantic-color-text-link);
@@ -86,56 +85,6 @@
 .rail footer a:hover {
 	background: var(--wash);
 }
-.paneBar {
-	display: flex;
-	align-items: center;
-	gap: 3px;
-	flex: none;
-	min-width: 0;
-	min-height: 34px;
-	padding-inline: 2px 6px;
-	border-block-end: 1px solid var(--line);
-	background: color-mix(in srgb, currentColor 2%, transparent);
-}
-.panes > .paneBar {
-	align-self: flex-start;
-	flex: 1;
-}
-.paneTitle {
-	display: flex;
-	align-items: center;
-	align-self: stretch;
-	gap: 7px;
-	min-width: 0;
-	padding-inline: 10px 4px;
-	border-inline: 1px solid var(--line);
-	border-block-start: 1px solid var(--semantic-color-text-link);
-	background: var(--semantic-color-background-canvas);
-}
-.paneTitle span {
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-.paneTitle button {
-	display: grid;
-	place-items: center;
-	padding: 3px;
-	color: var(--semantic-color-text-secondary);
-}
-.paneTitle button svg {
-	width: 14px;
-	height: 14px;
-}
-.paneContent {
-	flex: 1;
-	min-height: 0;
-	min-width: 0;
-	overflow: hidden;
-}
-.paneContent > p {
-	padding: 0 var(--inset);
-}
 .primary,
 .secondary {
 	display: flex;
@@ -143,12 +92,9 @@
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
-}
-.primary[data-closed="true"] {
-	display: none;
+	height: 100%;
 }
 .secondary {
-	border-inline-start: 1px solid var(--line);
 	overflow: hidden;
 }
 .secondary > p,
@@ -178,8 +124,8 @@
 	min-height: 0;
 	margin-inline: var(--inset);
 }
-.editor [class~="cm-line"] {
-	padding-inline-start: 0;
+.primary .editor[data-text-editor] :is([class~="cm-line"], [class~="cm-content"]) {
+	padding-inline: 0;
 }
 .links {
 	padding: 10px var(--inset);
@@ -245,10 +191,7 @@
 	display: none;
 }
 
-@media (max-width: 950px) {
-	.paneBar {
-		display: none;
-	}
+@media (max-width: 48rem) {
 	.phoneBar {
 		display: flex;
 		align-items: center;
@@ -285,13 +228,5 @@
 	.draftActions button,
 	.rail footer a {
 		min-height: 44px;
-	}
-	.body[data-phone-pane="main"] .primary {
-		display: flex;
-	}
-	.body[data-phone-pane="main"] .secondary,
-	.body[data-phone-pane="graph"] :is([data-pane="main"], [data-pane="chat"]),
-	.body[data-phone-pane="chat"] :is([data-pane="main"], [data-pane="graph"]) {
-		display: none;
 	}
 }

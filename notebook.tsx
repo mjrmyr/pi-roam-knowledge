@@ -1,6 +1,8 @@
+import { Button } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import {
+	ChevronLeftIcon,
 	ErrorLine,
 	TextEditor,
 	useAction,
@@ -10,10 +12,25 @@ import {
 	useThings,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
+import {
+	activatePane,
+	applyPaneEdit,
+	closePanes,
+	groupOf,
+	groupsOf,
+	openPane,
+	type Pane,
+	type PaneGroupId,
+	type PaneId,
+	PaneLayout,
+	panesOf,
+	paneTree,
+	splitPane,
+} from "@earendil-works/pi-roam/v1/web/layout";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chat } from "./chat.tsx";
 import { Graph } from "./graph.tsx";
-import { DockButton, type ExtraPane, PaneBar, Rail } from "./navigation.tsx";
+import { AddPane, DockButton, Rail, type ViewName } from "./navigation.tsx";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
 
@@ -104,10 +121,10 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 	const make = held?.can.make;
 	const [texts, setTexts] = useState<Record<string, string>>({});
 	const [main, setMain] = useState<Main>(list);
-	const [mainOpen, showMain] = useState(true);
-	const [phonePane, showPhonePane] = useState<"main" | ExtraPane>("main");
-	const [graph, showGraph] = useState(false);
-	const [chat, showChat] = useState(() => !phoneWidth());
+	const [layout, setLayout] = useState(() => ({
+		tree: phoneWidth() ? paneTree([paneIds.main]) : openPane(paneTree([paneIds.main]), paneIds.chat, paneIds.main),
+		focus: paneIds.main as PaneId | undefined,
+	}));
 	const [rail, showRail] = useState(() => !phoneWidth());
 	const [query, search] = useState("");
 	const searchField = useRef<HTMLInputElement>(null);
@@ -129,9 +146,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 
 	function openMain(next: Main) {
 		setMain(next);
-		showMain(true);
-		showPhonePane("main");
-		if (phoneWidth()) showRail(false);
+		openView("main");
 	}
 	function open(id: string) {
 		openMain({ kind: "note", id });
@@ -143,13 +158,26 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		openMain(list);
 		requestAnimationFrame(() => searchField.current?.focus());
 	}
-	function openExtra(pane: ExtraPane) {
-		if (pane === "graph") showGraph(true);
-		else showChat(true);
-		showPhonePane(pane);
+	function openView(name: ViewName, group?: PaneGroupId) {
+		const pane = paneIds[name];
+		setLayout((current) => {
+			if (groupOf(current.tree, pane)) return { tree: activatePane(current.tree, pane), focus: pane };
+			const anchorGroup =
+				groupsOf(current.tree).find((entry) => entry.paneGroup === group) ??
+				groupOf(current.tree, current.focus ?? paneIds.main);
+			const anchor = anchorGroup?.active ?? anchorGroup?.tabs[0];
+			const opened =
+				anchor === undefined && panesOf(current.tree).length === 0
+					? paneTree([pane])
+					: openPane(current.tree, pane, anchor);
+			const tree =
+				anchorGroup && groupOf(opened, pane)?.paneGroup !== undefined
+					? splitPane(opened, pane, anchorGroup.paneGroup, "right")
+					: opened;
+			return { tree, focus: pane };
+		});
 		if (phoneWidth()) showRail(false);
 	}
-	const choices = { main: mainOpen, graph, chat, browse: () => openMain(list), openExtra };
 	const mainTitle =
 		main.kind === "list" ? "My notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
 
@@ -168,16 +196,171 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		});
 	}
 
+	const mainContent = (
+		<main className={styles.primary}>
+			{sources.map((from) => snapshots[from]?.error && <ErrorLine key={from} text={snapshots[from]?.error} />)}
+			{main.kind === "list" && (
+				<section className={styles.list}>
+					<div className={styles.heading}>
+						<h2>My notes</h2>
+						<button type="button" disabled={!make} onClick={() => begin()}>
+							＋ New note
+						</button>
+					</div>
+					<input
+						type="search"
+						aria-label="Search notes"
+						placeholder="Search notes"
+						ref={searchField}
+						value={query}
+						onChange={(event) => search(event.target.value)}
+					/>
+					{!loaded && <p>Loading notes…</p>}
+					{notes.length === 0 && loaded && <p>No notes yet. Create a note to start.</p>}
+					{notes
+						.filter((note) => `${note.title} ${note.text}`.toLowerCase().includes(query.toLowerCase()))
+						.map((note) => (
+							<button type="button" className={styles.noteRow} key={note.id} onClick={() => open(note.id)}>
+								{note.title}
+							</button>
+						))}
+				</section>
+			)}
+			{main.kind === "note" && active && (
+				<div className={styles.noteHeading}>
+					<Button hierarchy="tertiary" iconStart={<ChevronLeftIcon />} onClick={() => openMain(list)}>
+						My notes
+					</Button>
+					<div className={styles.heading}>
+						<h2>{active.title}</h2>
+						<button type="button" disabled={!make} onClick={() => begin(active)}>
+							＋ Branch
+						</button>
+					</div>
+				</div>
+			)}
+			{rows.map((row) => (
+				<Document
+					key={row.id}
+					session={row.session}
+					id={row.id}
+					active={main.kind === "note" && row.id === active?.id}
+					update={update}
+				/>
+			))}
+			{main.kind === "note" && active && (
+				<div className={styles.links}>
+					<span>
+						Link a thought with <code>[[Note title]]</code>
+					</span>
+					{outgoing.length > 0 && (
+						<div>
+							Links{" "}
+							{outgoing.map((note) => (
+								<button type="button" key={note.id} onClick={() => open(note.id)}>
+									{note.title}
+								</button>
+							))}
+						</div>
+					)}
+					{incoming.length > 0 && (
+						<div>
+							Backlinks{" "}
+							{incoming.map((note) => (
+								<button type="button" key={note.id} onClick={() => open(note.id)}>
+									{note.title}
+								</button>
+							))}
+						</div>
+					)}
+				</div>
+			)}
+			{main.kind === "note" && !active && <p>{loaded ? "Opening note…" : "Loading notes…"}</p>}
+			{main.kind === "draft" && (
+				<form
+					className={styles.draft}
+					onSubmit={(event) => {
+						event.preventDefault();
+						save(main);
+					}}
+				>
+					<h2>{main.source ? "Branch" : "New note"}</h2>
+					{main.source && <p>Continues {main.source.title}</p>}
+					<label>
+						Note title
+						<input
+							value={main.title}
+							onChange={(event) => setMain({ ...main, title: event.target.value })}
+							ref={focusTitle}
+						/>
+					</label>
+					<label className={styles.draftBody}>
+						Note body
+						<textarea value={main.body} onChange={(event) => setMain({ ...main, body: event.target.value })} />
+					</label>
+					{duplicate && <p>That title is taken.</p>}
+					<ErrorLine text={action.error} />
+					<div className={styles.draftActions}>
+						<button type="submit" disabled={!make || !main.title.trim() || duplicate || action.pending}>
+							Create note
+						</button>
+						<button type="button" disabled={action.pending} onClick={() => openMain(main.from)}>
+							Cancel
+						</button>
+					</div>
+				</form>
+			)}
+		</main>
+	);
+	const openPanes = panesOf(layout.tree);
+	const views: ViewName[] = ["main", "graph", "chat"];
+	const available = views.filter((name) => !openPanes.includes(paneIds[name]));
+	const panes: Pane[] = [
+		{ pane: paneIds.main, title: mainTitle, closable: true, keepMounted: true, content: mainContent },
+		{
+			pane: paneIds.graph,
+			title: "Graph",
+			closable: true,
+			content: (
+				<div className={styles.secondary}>
+					{notes.length ? (
+						<Graph notes={notes} active={active?.id ?? ""} open={open} />
+					) : (
+						<p>No notes to show yet.</p>
+					)}
+				</div>
+			),
+		},
+		{
+			pane: paneIds.chat,
+			title: "Chat",
+			closable: true,
+			keepMounted: true,
+			content: (
+				<div className={styles.secondary}>
+					<Chat key={chatSession} session={chatSession} title={active?.title ?? ""} />
+				</div>
+			),
+		},
+	];
+	function add(name: ViewName, group?: PaneGroupId) {
+		if (name === "main") setMain(list);
+		openView(name, group);
+	}
 	return (
 		<div className={styles.book}>
 			{sources.map((from) => (
 				<DocumentsFrom key={from} session={from} report={report} />
 			))}
+			{!openPanes.includes(paneIds.main) &&
+				rows.map((row) => (
+					<Document key={row.id} session={row.session} id={row.id} active={false} update={update} />
+				))}
 			<div className={styles.phoneBar}>
 				<DockButton open={rail} toggle={() => showRail(!rail)} />
-				<span>{phonePane === "main" ? "Knowledge" : phonePane === "graph" ? "Graph" : "Chat"}</span>
+				<span>Knowledge</span>
 			</div>
-			<div className={styles.body} data-phone-pane={phonePane}>
+			<div className={styles.body}>
 				{rail && (
 					<button
 						className={styles.scrim}
@@ -193,171 +376,32 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					search={focusSearch}
 					browse={() => openMain(list)}
 					canCreate={!!make}
-					openExtra={openExtra}
+					openExtra={openView}
 				/>
 				<div className={styles.work}>
-					<div className={styles.panes}>
-						{!mainOpen && !graph && !chat && <PaneBar choices={choices} />}
-
-						<main className={styles.primary} data-pane="main" data-closed={!mainOpen}>
-							<PaneBar title={mainTitle} close={() => showMain(false)} choices={choices} />
-							{sources.map(
-								(from) => snapshots[from]?.error && <ErrorLine key={from} text={snapshots[from]?.error} />,
-							)}
-							{main.kind === "list" && (
-								<section className={styles.list}>
-									<div className={styles.heading}>
-										<h2>My notes</h2>
-										<button type="button" disabled={!make} onClick={() => begin()}>
-											＋ New note
-										</button>
-									</div>
-									<input
-										type="search"
-										aria-label="Search notes"
-										placeholder="Search notes"
-										ref={searchField}
-										value={query}
-										onChange={(event) => search(event.target.value)}
-									/>
-									{!loaded && <p>Loading notes…</p>}
-									{notes.length === 0 && loaded && <p>No notes yet. Create a note to start.</p>}
-									{notes
-										.filter((note) =>
-											`${note.title} ${note.text}`.toLowerCase().includes(query.toLowerCase()),
-										)
-										.map((note) => (
-											<button
-												type="button"
-												className={styles.noteRow}
-												key={note.id}
-												onClick={() => open(note.id)}
-											>
-												{note.title}
-											</button>
-										))}
-								</section>
-							)}
-							{main.kind === "note" && active && (
-								<div className={styles.noteHeading}>
-									<button type="button" onClick={() => openMain(list)}>
-										‹ My notes
-									</button>
-									<div className={styles.heading}>
-										<h2>{active.title}</h2>
-										<button type="button" disabled={!make} onClick={() => begin(active)}>
-											＋ Branch
-										</button>
-									</div>
-								</div>
-							)}
-							{rows.map((row) => (
-								<Document
-									key={row.id}
-									session={row.session}
-									id={row.id}
-									active={main.kind === "note" && row.id === active?.id}
-									update={update}
-								/>
-							))}
-							{main.kind === "note" && active && (
-								<div className={styles.links}>
-									<span>
-										Link a thought with <code>[[Note title]]</code>
-									</span>
-									{outgoing.length > 0 && (
-										<div>
-											Links{" "}
-											{outgoing.map((note) => (
-												<button type="button" key={note.id} onClick={() => open(note.id)}>
-													{note.title}
-												</button>
-											))}
-										</div>
-									)}
-									{incoming.length > 0 && (
-										<div>
-											Backlinks{" "}
-											{incoming.map((note) => (
-												<button type="button" key={note.id} onClick={() => open(note.id)}>
-													{note.title}
-												</button>
-											))}
-										</div>
-									)}
-								</div>
-							)}
-							{main.kind === "note" && !active && <p>{loaded ? "Opening note…" : "Loading notes…"}</p>}
-							{main.kind === "draft" && (
-								<form
-									className={styles.draft}
-									onSubmit={(event) => {
-										event.preventDefault();
-										save(main);
-									}}
-								>
-									<h2>{main.source ? "Branch" : "New note"}</h2>
-									{main.source && <p>Continues {main.source.title}</p>}
-									<label>
-										Note title
-										<input
-											value={main.title}
-											onChange={(event) => setMain({ ...main, title: event.target.value })}
-											ref={focusTitle}
-										/>
-									</label>
-									<label className={styles.draftBody}>
-										Note body
-										<textarea
-											value={main.body}
-											onChange={(event) => setMain({ ...main, body: event.target.value })}
-										/>
-									</label>
-									{duplicate && <p>That title is taken.</p>}
-									<ErrorLine text={action.error} />
-									<div className={styles.draftActions}>
-										<button
-											type="submit"
-											disabled={!make || !main.title.trim() || duplicate || action.pending}
-										>
-											Create note
-										</button>
-										<button type="button" disabled={action.pending} onClick={() => openMain(main.from)}>
-											Cancel
-										</button>
-									</div>
-								</form>
-							)}
-						</main>
-						{graph && (
-							<section className={styles.secondary} data-pane="graph" aria-label="Graph">
-								<PaneBar title="Graph" close={() => showGraph(false)} choices={choices} />
-								<div className={styles.paneContent}>
-									{notes.length ? (
-										<Graph notes={notes} active={active?.id ?? ""} open={open} />
-									) : (
-										<p>No notes to show yet.</p>
-									)}
-								</div>
-							</section>
-						)}
-						{chat && (
-							<aside className={styles.secondary} data-pane="chat" aria-label="Chat">
-								<PaneBar title="Chat" close={() => showChat(false)} choices={choices} />
-								<div className={styles.paneContent}>
-									<Chat key={chatSession} session={chatSession} title={active?.title ?? ""} />
-								</div>
-							</aside>
-						)}
-					</div>
+					{openPanes.length === 0 ? (
+						<AddPane views={available} onOpen={add} />
+					) : (
+						<PaneLayout
+							panes={panes}
+							tree={layout.tree}
+							focused={layout.focus}
+							groupEnd={(group) => <AddPane views={available} onOpen={(name) => add(name, group)} />}
+							onChange={(edit) =>
+								setLayout((current) => ({ ...current, tree: applyPaneEdit(current.tree, edit) }))
+							}
+							onFocus={(focus) => setLayout((current) => ({ tree: activatePane(current.tree, focus), focus }))}
+							onClose={(closed) => setLayout((current) => closePanes(current.tree, closed, current.focus))}
+						/>
+					)}
 				</div>
 			</div>
 		</div>
 	);
 }
-
+const paneIds = { main: "notes" as PaneId, graph: "graph" as PaneId, chat: "chat" as PaneId };
 function phoneWidth() {
-	return window.matchMedia("(max-width: 950px)").matches;
+	return window.matchMedia("(max-width: 48rem)").matches;
 }
 function focusTitle(input: HTMLInputElement | null) {
 	input?.focus();

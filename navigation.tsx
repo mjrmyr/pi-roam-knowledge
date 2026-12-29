@@ -3,7 +3,6 @@ import { HomeApp } from "@earendil-works/pi-roam/v1/home";
 import {
 	AddIcon,
 	AppsIcon,
-	CloseIcon,
 	DockToRightIcon,
 	DraftIcon,
 	ForumIcon,
@@ -87,54 +86,33 @@ export function Rail({
 	);
 }
 
-export type PaneChoices = {
-	main: boolean;
-	graph: boolean;
-	chat: boolean;
-	browse: () => void;
-	openExtra: (pane: ExtraPane) => void;
-};
-
-export function PaneBar({ title, close, choices }: { title?: string; close?: () => void; choices: PaneChoices }) {
+export function AddPane({ views, onOpen }: { views: readonly ViewName[]; onOpen: (name: ViewName) => void }) {
+	if (views.length === 0) return null;
 	return (
-		<header className={styles.paneBar}>
-			{title && (
-				<div className={styles.paneTitle}>
-					<span>{title}</span>
-					<button type="button" aria-label={`Close ${title}`} onClick={close}>
-						<CloseIcon />
-					</button>
-				</div>
-			)}
-			<Menu.Root>
-				<Menu.Trigger render={<IconButton hierarchy="tertiary" aria-label="Add pane" />}>
-					<AddIcon />
-				</Menu.Trigger>
-				<Menu.Portal>
-					<Menu.Positioner align="start" sideOffset={4}>
-						<Menu.Popup>
-							{!choices.main && (
-								<Menu.Item icon={<DraftIcon />} onClick={choices.browse}>
-									My notes
+		<Menu.Root>
+			<Menu.Trigger render={<IconButton hierarchy="tertiary" aria-label="Add pane" />}>
+				<AddIcon />
+			</Menu.Trigger>
+			<Menu.Portal>
+				<Menu.Positioner align="start" sideOffset={4}>
+					<Menu.Popup>
+						{views.map((name) => {
+							const { title, Icon } = paneChoices[name];
+							return (
+								<Menu.Item key={name} icon={<Icon />} onClick={() => onOpen(name)}>
+									{title}
 								</Menu.Item>
-							)}
-							{!choices.graph && (
-								<Menu.Item icon={<AppsIcon />} onClick={() => choices.openExtra("graph")}>
-									Graph
-								</Menu.Item>
-							)}
-							{!choices.chat && (
-								<Menu.Item icon={<ForumIcon />} onClick={() => choices.openExtra("chat")}>
-									Chat
-								</Menu.Item>
-							)}
-							{choices.main && choices.graph && choices.chat && (
-								<Menu.Item disabled>All panes are open</Menu.Item>
-							)}
-						</Menu.Popup>
-					</Menu.Positioner>
-				</Menu.Portal>
-			</Menu.Root>
-		</header>
+							);
+						})}
+					</Menu.Popup>
+				</Menu.Positioner>
+			</Menu.Portal>
+		</Menu.Root>
 	);
 }
+export type ViewName = "main" | ExtraPane;
+const paneChoices = {
+	main: { title: "My notes", Icon: DraftIcon },
+	graph: { title: "Graph", Icon: AppsIcon },
+	chat: { title: "Chat", Icon: ForumIcon },
+};
