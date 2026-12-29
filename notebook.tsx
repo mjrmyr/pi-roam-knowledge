@@ -1,9 +1,9 @@
-import { Button, Field, Heading, Input, Search, Text, TextArea } from "@earendil-works/elanor-react";
+import { Button, Field, Heading, IconButton, Input, Search, Text, TextArea } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import {
 	AddIcon,
-	ChevronLeftIcon,
+	ArrowBackIcon,
 	ErrorLine,
 	TextEditor,
 	useAction,
@@ -184,7 +184,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		if (narrow) showRail(false);
 	}
 	const mainTitle =
-		main.kind === "list" ? "My notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
+		main.kind === "list" ? "Notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
 
 	function save(draft: Draft) {
 		if (!make || duplicate || !draft.title.trim() || action.pending) return;
@@ -207,7 +207,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			{main.kind === "list" && (
 				<section className={styles.list}>
 					<div className={styles.notesToolbar}>
-						<Heading level={2}>My notes</Heading>
+						<Heading level={2}>Notes</Heading>
 						<div className={styles.notesActions}>
 							<Search
 								density="compact"
@@ -247,15 +247,16 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			)}
 			{main.kind === "note" && active && activeRow && (
 				<article className={styles.noteArticle}>
-					<Button
+					<IconButton
 						className={`${styles.action} ${styles.backToNotes}`}
 						density="compact"
 						hierarchy="tertiary"
-						iconStart={<ChevronLeftIcon />}
+						aria-label="Back to notes"
+						title="Back to notes"
 						onClick={() => openMain(list)}
 					>
-						My notes
-					</Button>
+						<ArrowBackIcon aria-hidden="true" />
+					</IconButton>
 					<div className={styles.heading}>
 						<Heading level={2}>{active.title}</Heading>
 						<Button

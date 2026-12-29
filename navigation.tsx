@@ -91,7 +91,7 @@ export function Rail({
 					{narrow && (
 						<div className={styles.phoneDestinations}>
 							<Button className={`${styles.action} ${styles.railAction}`} hierarchy="tertiary" onClick={browse}>
-								My notes
+								Notes
 							</Button>
 							<Button
 								className={`${styles.action} ${styles.railAction}`}
@@ -196,7 +196,7 @@ export function AddPane({ views, onOpen }: { views: readonly ViewName[]; onOpen:
 }
 export type ViewName = "main" | ExtraPane;
 const paneChoices = {
-	main: { title: "My notes", Icon: DraftIcon },
+	main: { title: "Notes", Icon: DraftIcon },
 	graph: { title: "Graph", Icon: AppsIcon },
 	chat: { title: "Chat", Icon: ForumIcon },
 };
