@@ -1,4 +1,4 @@
-import { Button, ButtonLink, Drawer, IconButton, Sidebar } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Drawer, IconButton, Sidebar, Stack } from "@earendil-works/elanor-react";
 import { HomeApp } from "@earendil-works/pi-roam/v1/home";
 import {
 	AddIcon,
@@ -70,46 +70,52 @@ export function Rail({
 			}}
 		>
 			{expanded ? (
-				<div className={styles.railActions}>
-					<Button
-						className={`${styles.action} ${styles.railAction}`}
-						hierarchy="tertiary"
-						iconStart={<AddIcon />}
-						disabled={!canCreate}
-						onClick={newNote}
-					>
-						New
-					</Button>
-					<Button
-						className={`${styles.action} ${styles.railAction}`}
-						hierarchy="tertiary"
-						iconStart={<SearchIcon />}
-						onClick={search}
-					>
-						Search
-					</Button>
-					{narrow && (
-						<div className={styles.phoneDestinations}>
-							<Button className={`${styles.action} ${styles.railAction}`} hierarchy="tertiary" onClick={browse}>
-								Notes
-							</Button>
-							<Button
-								className={`${styles.action} ${styles.railAction}`}
-								hierarchy="tertiary"
-								onClick={() => openExtra("graph")}
-							>
-								Graph
-							</Button>
-							<Button
-								className={`${styles.action} ${styles.railAction}`}
-								hierarchy="tertiary"
-								onClick={() => openExtra("chat")}
-							>
-								Chat
-							</Button>
-						</div>
-					)}
-				</div>
+				<Sidebar.Content>
+					<div className={styles.railActions}>
+						<Button
+							className={`${styles.action} ${styles.railAction}`}
+							hierarchy="tertiary"
+							iconStart={<AddIcon />}
+							disabled={!canCreate}
+							onClick={newNote}
+						>
+							New
+						</Button>
+						<Button
+							className={`${styles.action} ${styles.railAction}`}
+							hierarchy="tertiary"
+							iconStart={<SearchIcon />}
+							onClick={search}
+						>
+							Search
+						</Button>
+						{narrow && (
+							<div className={styles.phoneDestinations}>
+								<Button
+									className={`${styles.action} ${styles.railAction}`}
+									hierarchy="tertiary"
+									onClick={browse}
+								>
+									Notes
+								</Button>
+								<Button
+									className={`${styles.action} ${styles.railAction}`}
+									hierarchy="tertiary"
+									onClick={() => openExtra("graph")}
+								>
+									Graph
+								</Button>
+								<Button
+									className={`${styles.action} ${styles.railAction}`}
+									hierarchy="tertiary"
+									onClick={() => openExtra("chat")}
+								>
+									Chat
+								</Button>
+							</div>
+						)}
+					</div>
+				</Sidebar.Content>
 			) : (
 				<div className={styles.compactActions}>
 					<IconButton
@@ -134,16 +140,18 @@ export function Rail({
 				</div>
 			)}
 			<Sidebar.Footer className={styles.railFooter} render={<footer />}>
-				{expanded && home}
-				<Sidebar.Trigger
-					className={styles.action}
-					aria-controls="knowledge-sidebar"
-					aria-expanded={expanded}
-					aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
-				>
-					<DockToRightIcon aria-hidden="true" />
-				</Sidebar.Trigger>
-				{!expanded && home}
+				<Stack direction={expanded ? "row" : "column"} align="center" gap="small">
+					{expanded && home}
+					<Sidebar.Trigger
+						className={styles.action}
+						aria-controls="knowledge-sidebar"
+						aria-expanded={expanded}
+						aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
+					>
+						<DockToRightIcon aria-hidden="true" />
+					</Sidebar.Trigger>
+					{!expanded && home}
+				</Stack>
 			</Sidebar.Footer>
 		</Sidebar.Root>
 	);

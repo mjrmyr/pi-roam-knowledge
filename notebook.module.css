@@ -32,15 +32,14 @@
 	box-shadow: none;
 }
 .rail {
-	display: flex;
-	flex-direction: column;
-	justify-content: space-between;
-	border-inline-end: 1px solid var(--line);
-	width: clamp(160px, 17vw, 235px);
-	flex: none;
+	inline-size: calc(18rem + var(--semantic-dimension-space-padding-x-large));
+	padding: 0;
+	gap: 0;
+	border-inline-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
 }
 .rail[data-collapsed] {
 	inline-size: 4rem;
+	padding: 0;
 	overflow-y: auto;
 }
 .compactActions {
@@ -63,20 +62,18 @@
 }
 .railActions {
 	gap: 0;
+	padding-block-start: var(--semantic-dimension-space-padding-x-small);
 }
 .rail .railFooter {
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	padding: 8px;
-	border-block-start: 1px solid var(--semantic-color-border-secondary);
+	margin-block-start: auto;
+	padding: 12px var(--semantic-dimension-space-padding-medium);
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
 }
 .rail[data-collapsed] .railFooter {
-	flex-direction: column;
-	gap: 4px;
-	padding-block: 12px;
+	align-items: center;
 }
-.rail .homeMark {
+.rail .homeMark,
+.rail .railFooter [aria-controls="knowledge-sidebar"] {
 	min-width: 32px;
 	min-height: 32px;
 	padding-inline: 0;
@@ -203,7 +200,7 @@
 .drawer .rail {
 	flex: 1;
 	min-height: 0;
-	width: 100%;
+	inline-size: 100%;
 	border: 0;
 }
 @media (max-width: 48rem) {
