@@ -25,6 +25,7 @@ import {
 	type PaneGroupId,
 	type PaneId,
 	PaneLayout,
+	PaneShown,
 	panesOf,
 	paneTree,
 	splitPane,
@@ -32,7 +33,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chat } from "./chat.tsx";
 import { Graph } from "./graph.tsx";
-import { AddPane, DockButton, Rail, type ViewName } from "./navigation.tsx";
+import { AddPane, Rail, type ViewName } from "./navigation.tsx";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
 
@@ -129,6 +130,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 	}));
 	const narrow = useNarrowViewport();
 	const [railOpen, showRail] = useState(false);
+	const toggleDrawer = useCallback(() => showRail((open) => !open), []);
 	const [railExpanded, expandRail] = useState(true);
 	const [query, search] = useState("");
 	const searchField = useRef<HTMLInputElement>(null);
@@ -397,14 +399,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		if (name === "main") setMain(list);
 		openView(name, group);
 	}
-	function paneActions(group?: PaneGroupId) {
-		return (
-			<>
-				{narrow && <DockButton open={railOpen} toggle={() => showRail(!railOpen)} />}
-				<AddPane views={available} onOpen={(name) => add(name, group)} />
-			</>
-		);
-	}
+	const shownOnPhone = openPanes.find((pane) => pane === layout.focus) ?? openPanes[0];
 	return (
 		<div className={styles.book}>
 			{sources.map((from) => (
@@ -418,7 +413,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				<Rail
 					narrow={narrow}
 					expanded={narrow ? railOpen : railExpanded}
-					toggle={narrow ? () => showRail(!railOpen) : () => expandRail(!railExpanded)}
+					toggle={narrow ? toggleDrawer : () => expandRail(!railExpanded)}
 					newNote={() => begin()}
 					search={focusSearch}
 					browse={() => openMain(list)}
@@ -426,14 +421,24 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					openExtra={openView}
 				/>
 				<div className={styles.work}>
-					{openPanes.length === 0 ? (
-						<div>{paneActions()}</div>
+					{narrow ? (
+						panes.map((pane) => {
+							const shown = pane.pane === shownOnPhone;
+							if (!shown && (!pane.keepMounted || !openPanes.includes(pane.pane))) return null;
+							return (
+								<div key={pane.pane} className={styles.phonePane} hidden={!shown}>
+									<PaneShown value={shown}>{pane.content}</PaneShown>
+								</div>
+							);
+						})
+					) : openPanes.length === 0 ? (
+						<AddPane views={available} onOpen={add} />
 					) : (
 						<PaneLayout
 							panes={panes}
 							tree={layout.tree}
 							focused={layout.focus}
-							groupEnd={paneActions}
+							groupEnd={(group) => <AddPane views={available} onOpen={(name) => add(name, group)} />}
 							onChange={(edit) =>
 								setLayout((current) => ({ ...current, tree: applyPaneEdit(current.tree, edit) }))
 							}

@@ -12,22 +12,29 @@ import {
 	SearchIcon,
 	useLinkHref,
 } from "@earendil-works/pi-roam/v1/web";
+import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
+import { useMemo } from "react";
 import styles from "./notebook.module.css";
 export type ExtraPane = "graph" | "chat";
 
-export function DockButton({ open, toggle }: { open: boolean; toggle: () => void }) {
-	return (
-		<IconButton
-			className={styles.action}
-			hierarchy="tertiary"
-			aria-controls="knowledge-sidebar"
-			aria-expanded={open}
-			aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
-			onClick={toggle}
-		>
-			<DockToRightIcon />
-		</IconButton>
+function PhoneDock({ open, toggle, shared }: { open: boolean; toggle: () => void; shared: boolean }) {
+	const rail = useMemo(
+		() => (
+			<IconButton
+				className={styles.action}
+				hierarchy="tertiary"
+				aria-controls="knowledge-sidebar"
+				aria-expanded={open}
+				aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
+				onClick={toggle}
+			>
+				<DockToRightIcon aria-hidden="true" />
+			</IconButton>
+		),
+		[open, toggle],
 	);
+	usePhoneNavigation({ rail, row: null, notice: undefined });
+	return shared ? null : <TitleBarItem id="mjrmyr.knowledge.rail-open">{rail}</TitleBarItem>;
 }
 
 export function Rail({
@@ -50,6 +57,7 @@ export function Rail({
 	openExtra: (pane: ExtraPane) => void;
 }) {
 	const href = useLinkHref();
+	const shared = useSharedPhoneBar();
 	const home = (
 		<ButtonLink
 			className={`${styles.action} ${styles.homeMark}`}
@@ -90,10 +98,11 @@ export function Rail({
 							Search
 						</Button>
 						{narrow && (
-							<div className={styles.phoneDestinations}>
+							<>
 								<Button
 									className={`${styles.action} ${styles.railAction}`}
 									hierarchy="tertiary"
+									iconStart={<DraftIcon />}
 									onClick={browse}
 								>
 									Notes
@@ -101,6 +110,7 @@ export function Rail({
 								<Button
 									className={`${styles.action} ${styles.railAction}`}
 									hierarchy="tertiary"
+									iconStart={<AppsIcon />}
 									onClick={() => openExtra("graph")}
 								>
 									Graph
@@ -108,11 +118,12 @@ export function Rail({
 								<Button
 									className={`${styles.action} ${styles.railAction}`}
 									hierarchy="tertiary"
+									iconStart={<ForumIcon />}
 									onClick={() => openExtra("chat")}
 								>
 									Chat
 								</Button>
-							</div>
+							</>
 						)}
 					</div>
 				</Sidebar.Content>
@@ -158,23 +169,26 @@ export function Rail({
 
 	if (!narrow) return sidebar;
 	return (
-		<Drawer.Root
-			open={expanded}
-			onOpenChange={(next) => {
-				if (next !== expanded) toggle();
-			}}
-			swipeDirection="left"
-		>
-			<Drawer.Portal>
-				<Drawer.Backdrop />
-				<Drawer.Viewport>
-					<Drawer.Popup className={styles.drawer}>
-						<Drawer.Title className={styles.drawerTitle}>Knowledge</Drawer.Title>
-						{sidebar}
-					</Drawer.Popup>
-				</Drawer.Viewport>
-			</Drawer.Portal>
-		</Drawer.Root>
+		<>
+			<PhoneDock open={expanded} toggle={toggle} shared={shared} />
+			<Drawer.Root
+				open={expanded}
+				onOpenChange={(next) => {
+					if (next !== expanded) toggle();
+				}}
+				swipeDirection="left"
+			>
+				<Drawer.Portal>
+					<Drawer.Backdrop className={shared ? styles.belowPhoneBar : undefined} />
+					<Drawer.Viewport className={shared ? styles.belowPhoneBar : undefined}>
+						<Drawer.Popup className={styles.drawer}>
+							<Drawer.Title className={styles.drawerTitle}>Knowledge</Drawer.Title>
+							{sidebar}
+						</Drawer.Popup>
+					</Drawer.Viewport>
+				</Drawer.Portal>
+			</Drawer.Root>
+		</>
 	);
 }
 

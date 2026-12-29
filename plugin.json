@@ -3,5 +3,5 @@
 	"version": "0.1.0",
 	"title": "Knowledge",
 	"description": "Write linked Markdown notes and explore them with Pi.",
-	"requires": ["pi.markdown-documents", "pi.home", "pi.layout", "pi.sessions", "pi.transcript"]
+	"requires": ["pi.chrome", "pi.markdown-documents", "pi.home", "pi.layout", "pi.sessions", "pi.transcript"]
 }
