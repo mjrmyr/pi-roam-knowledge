@@ -179,13 +179,6 @@
 	display: flex;
 	gap: 8px;
 }
-.phoneBar {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	border-block-end: 1px solid var(--line);
-	padding: 4px 8px;
-}
 .drawer {
 	display: flex;
 	flex-direction: column;
@@ -203,16 +196,6 @@
 	inline-size: 100%;
 	border: 0;
 }
-@media (max-width: 48rem) {
-	.railActions button,
-	.noteRow,
-	.heading button,
-	.draftActions button,
-	.rail .homeMark {
-		min-height: 44px;
-	}
-}
-
 .notesToolbar {
 	display: flex;
 	flex-wrap: wrap;
@@ -235,4 +218,33 @@
 .notesActions .newNote {
 	flex: none;
 	border-radius: 0;
+}
+@media (max-width: 48rem) {
+	.notesActions {
+		flex: 1;
+	}
+	.noteRow,
+	.links button {
+		white-space: normal;
+		overflow-wrap: anywhere;
+		text-align: start;
+		max-inline-size: 100%;
+		padding-block: 10px;
+	}
+	.noteRow {
+		padding-inline: 0;
+		flex: none;
+	}
+	.draft p {
+		overflow-wrap: anywhere;
+	}
+	.notesActions .newNote,
+	.noteArticle .backToNotes,
+	.railActions button,
+	.noteRow,
+	.heading button,
+	.draftActions button,
+	.rail .homeMark {
+		min-height: 44px;
+	}
 }

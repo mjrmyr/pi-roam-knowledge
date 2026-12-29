@@ -207,10 +207,10 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			{main.kind === "list" && (
 				<section className={styles.list}>
 					<div className={styles.notesToolbar}>
-						<Heading level={2}>Notes</Heading>
+						{!narrow && <Heading level={2}>Notes</Heading>}
 						<div className={styles.notesActions}>
 							<Search
-								density="compact"
+								density={narrow ? "default" : "compact"}
 								rootClassName={styles.notesSearch}
 								aria-label="Search notes"
 								placeholder="Search notes"
@@ -397,6 +397,14 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		if (name === "main") setMain(list);
 		openView(name, group);
 	}
+	function paneActions(group?: PaneGroupId) {
+		return (
+			<>
+				{narrow && <DockButton open={railOpen} toggle={() => showRail(!railOpen)} />}
+				<AddPane views={available} onOpen={(name) => add(name, group)} />
+			</>
+		);
+	}
 	return (
 		<div className={styles.book}>
 			{sources.map((from) => (
@@ -406,12 +414,6 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				rows.map((row) => (
 					<Document key={row.id} session={row.session} id={row.id} active={false} update={update} />
 				))}
-			{narrow && (
-				<div className={styles.phoneBar}>
-					<DockButton open={railOpen} toggle={() => showRail(!railOpen)} />
-					<Text>Knowledge</Text>
-				</div>
-			)}
 			<div className={styles.body}>
 				<Rail
 					narrow={narrow}
@@ -425,13 +427,13 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				/>
 				<div className={styles.work}>
 					{openPanes.length === 0 ? (
-						<AddPane views={available} onOpen={add} />
+						<div>{paneActions()}</div>
 					) : (
 						<PaneLayout
 							panes={panes}
 							tree={layout.tree}
 							focused={layout.focus}
-							groupEnd={(group) => <AddPane views={available} onOpen={(name) => add(name, group)} />}
+							groupEnd={paneActions}
 							onChange={(edit) =>
 								setLayout((current) => ({ ...current, tree: applyPaneEdit(current.tree, edit) }))
 							}
