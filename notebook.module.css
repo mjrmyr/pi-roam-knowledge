@@ -100,15 +100,12 @@
 	min-height: 0;
 	padding: 8px var(--inset) 0;
 }
-.noteArticle .backToNotes {
-	padding-inline: 0;
-	color: var(--semantic-color-text-secondary);
-}
 .noteActions {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
+	margin-block-end: 8px;
 }
 :is(.noteArticle, .list, .draft) h2 {
 	margin: 0;

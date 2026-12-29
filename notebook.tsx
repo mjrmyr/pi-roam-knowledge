@@ -251,7 +251,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				<article className={styles.noteArticle}>
 					<div className={styles.noteActions}>
 						<Button
-							className={`${styles.action} ${styles.backToNotes}`}
+							className={styles.action}
 							density="compact"
 							hierarchy="tertiary"
 							iconStart={<ArrowBackIcon aria-hidden="true" />}
