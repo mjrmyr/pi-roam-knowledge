@@ -80,7 +80,10 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 	function open(id: string) {
 		select(id);
 		showGraph(false);
-		if (window.innerWidth <= 950) showRail(false);
+		if (window.innerWidth <= 950) {
+			showChat(false);
+			showRail(false);
+		}
 	}
 	function begin(parent: string) {
 		branchFrom(parent);
@@ -102,49 +105,58 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 	return (
 		<div className={styles.book}>
 			<header>
-				<HomeLink />
-				<button type="button" onClick={close}>
-					‹ Notebooks
-				</button>
 				<button
 					type="button"
 					className={styles.dock}
 					aria-expanded={rail}
-					aria-label={rail ? "Hide notes" : "Show notes"}
-					onClick={() => {
-						showRail(!rail);
-						if (!rail && window.innerWidth <= 950) showChat(false);
-					}}
+					aria-label={rail ? "Close Knowledge menu" : "Open Knowledge menu"}
+					aria-controls="knowledge-menu"
+					onClick={() => showRail(!rail)}
 				>
 					<DockToRightIcon aria-hidden="true" />
 				</button>
-				<button
-					type="button"
-					aria-pressed={graph}
-					onClick={() => {
-						showGraph(!graph);
-						if (window.innerWidth <= 950) {
-							showRail(false);
-							showChat(false);
-						}
-					}}
-				>
-					Graph
-				</button>
-				<button
-					type="button"
-					aria-pressed={chat}
-					onClick={() => {
-						showChat(!chat);
-						if (!chat && window.innerWidth <= 950) showRail(false);
-					}}
-				>
-					Chat
-				</button>
 			</header>
-			<div className={styles.body} data-pane={chat ? "chat" : rail ? "notes" : "editor"}>
+			<div className={styles.body} data-pane={rail ? "notes" : chat ? "chat" : "editor"}>
 				{rail && (
-					<nav>
+					<nav id="knowledge-menu" aria-label="Knowledge">
+						<div className={styles.destinations}>
+							<button
+								type="button"
+								aria-current={!graph && !chat}
+								onClick={() => {
+									showGraph(false);
+									showChat(false);
+									if (window.innerWidth <= 950) showRail(false);
+								}}
+							>
+								My notes
+							</button>
+							<button
+								type="button"
+								aria-current={graph && !chat}
+								onClick={() => {
+									showGraph(true);
+									showChat(false);
+									if (window.innerWidth <= 950) showRail(false);
+								}}
+							>
+								Graph
+							</button>
+							<button
+								type="button"
+								aria-current={chat}
+								onClick={() => {
+									showChat(true);
+									if (window.innerWidth <= 950) showRail(false);
+								}}
+							>
+								Chat
+							</button>
+							<button type="button" onClick={close}>
+								Notebooks
+							</button>
+							<HomeLink />
+						</div>
 						<button type="button" disabled={!make} onClick={() => begin("")}>
 							＋ New note
 						</button>

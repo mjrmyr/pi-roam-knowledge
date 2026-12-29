@@ -19,12 +19,23 @@
 	overflow: auto;
 	flex-shrink: 0;
 }
-.book > header > a {
-	margin-inline-end: auto;
-	white-space: nowrap;
-	color: var(--semantic-color-text-link);
+.destinations {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding-block-end: 8px;
+	border-bottom: 1px solid var(--line);
+	margin-block-end: 6px;
 }
-.book :where(header, nav, footer, .start, section, form, footer div) > button {
+.destinations a {
+	color: var(--semantic-color-text-link);
+	padding: 7px 10px;
+}
+.destinations button {
+	text-align: left;
+}
+
+.book :where(header, nav, footer, .start, .destinations, section, form, footer div) > button {
 	background: transparent;
 	border: none;
 	color: inherit;
@@ -38,7 +49,9 @@
 	opacity: 0.5;
 	cursor: default;
 }
-.book :where(header, nav, footer, .start, section) button:where(:hover, [aria-pressed="true"], [aria-current="true"]) {
+.book
+	:where(header, nav, footer, .start, .destinations, section)
+	button:where(:hover, [aria-pressed="true"], [aria-current="true"]) {
 	background: var(--wash);
 	color: var(--semantic-color-text-link);
 }
@@ -117,7 +130,8 @@
 	line-height: 1.6;
 }
 .book .start button,
-.body > nav > button:first-child {
+.body > nav > button:disabled:first-of-type,
+.body > nav > button:not(:disabled):first-of-type {
 	background: var(--wash);
 	color: var(--semantic-color-text-link);
 }
@@ -153,7 +167,8 @@
 		min-width: 44px;
 		padding: 4px;
 	}
-	.body > nav > button {
+	.body > nav > button,
+	.destinations > :is(button, a) {
 		min-height: 44px;
 	}
 }
