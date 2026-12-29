@@ -24,7 +24,7 @@
 .work {
 	flex-direction: column;
 }
-.book :where(.railActions, .noteHeading, .heading, .links, .draftActions, .paneTitle) button,
+.book :where(.phoneDestinations, .noteHeading, .heading, .links, .draftActions, .paneTitle) button,
 .noteRow {
 	border: 0;
 	background: transparent;
@@ -34,7 +34,7 @@
 	border-radius: 6px;
 	padding: 8px 10px;
 }
-.book :where(.railActions, .noteHeading, .heading, .links, .draftActions, .paneTitle) button:hover,
+.book :where(.phoneDestinations, .noteHeading, .heading, .links, .draftActions, .paneTitle) button:hover,
 .noteRow:hover {
 	background: var(--wash);
 	color: var(--semantic-color-text-link);
@@ -62,8 +62,12 @@
 	gap: 4px;
 	padding: 8px;
 }
-.railActions button {
-	text-align: start;
+.railAction {
+	justify-content: flex-start;
+	color: var(--semantic-color-text-secondary);
+}
+.railActions {
+	gap: 0;
 }
 .rail footer {
 	display: flex;

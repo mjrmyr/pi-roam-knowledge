@@ -1,6 +1,14 @@
-import { IconButton } from "@earendil-works/elanor-react";
+import { Button, IconButton } from "@earendil-works/elanor-react";
 import { HomeApp } from "@earendil-works/pi-roam/v1/home";
-import { AddIcon, DockToRightIcon, homePath, Menu, PiMark, useLinkHref } from "@earendil-works/pi-roam/v1/web";
+import {
+	AddIcon,
+	DockToRightIcon,
+	homePath,
+	Menu,
+	PiMark,
+	SearchIcon,
+	useLinkHref,
+} from "@earendil-works/pi-roam/v1/web";
 import styles from "./notebook.module.css";
 export type ExtraPane = "graph" | "chat";
 
@@ -40,12 +48,18 @@ export function Rail({
 		<nav id="knowledge-sidebar" aria-label="Knowledge" className={styles.rail} data-expanded={expanded}>
 			{expanded && (
 				<div className={styles.railActions}>
-					<button type="button" disabled={!canCreate} onClick={newNote}>
-						＋ New
-					</button>
-					<button type="button" onClick={search}>
+					<Button
+						className={styles.railAction}
+						hierarchy="tertiary"
+						iconStart={<AddIcon />}
+						disabled={!canCreate}
+						onClick={newNote}
+					>
+						New
+					</Button>
+					<Button className={styles.railAction} hierarchy="tertiary" iconStart={<SearchIcon />} onClick={search}>
 						Search
-					</button>
+					</Button>
 					<div className={styles.phoneDestinations}>
 						<button type="button" onClick={browse}>
 							My notes
