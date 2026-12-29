@@ -1,7 +1,9 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { appView, DraftIcon, homePath, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { appView, Components, componentOf, DraftIcon, homePath, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
+import { ComposerFooterView } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useLayoutEffect } from "react";
+import { ComposerFooterWithoutLocationInKnowledge } from "./chat.tsx";
 import { Collection } from "./collection.tsx";
 import { knowledgePlugin } from "./plugin.ts";
 
@@ -46,6 +48,9 @@ function KnowledgeTile({ onTile }: HomeTileProps) {
 }
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
+	self.contribute(Components, [
+		componentOf(ComposerFooterView, ComposerFooterWithoutLocationInKnowledge, { replaces: true }),
+	]);
 	homePart(self, { slot: "tile", part: knowledgePlugin.id("notebooks"), component: KnowledgeTile });
 	appView(self, {
 		id: knowledgeApp,

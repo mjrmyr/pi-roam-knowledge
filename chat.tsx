@@ -1,34 +1,35 @@
-import { Button, Heading, Text } from "@earendil-works/elanor-react";
+import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
-import { ErrorLine, NotAvailable, PiMark, useHeld, useWatch } from "@earendil-works/pi-roam/v1/web";
+import { ErrorLine, NotAvailable, useHeld } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import {
 	AttachDrop,
+	type ComposerFooterViewProps,
 	SessionComposer,
 	type SessionComposerHandle,
 	Transcript,
 	TranscriptDock,
 	useMarkRead,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useRef } from "react";
+import { createContext, useContext, useRef } from "react";
 import styles from "./chat.module.css";
 import controls from "./notebook.module.css";
 
 const NO_READ = [] as const;
+const InKnowledgeChat = createContext(false);
+
+export function ComposerFooterWithoutLocationInKnowledge(props: ComposerFooterViewProps) {
+	const { BuiltIn } = props;
+	if (useContext(InKnowledgeChat)) return <BuiltIn {...props} location={null} />;
+	return <BuiltIn {...props} />;
+}
 
 export function Chat({ session, title }: { session: SessionId; title: string }) {
 	const composer = useRef<SessionComposerHandle>(null);
 	const main = useMainConversation(session);
 	const conversation = main.kind === "ready" ? main.main : undefined;
 	const feed = useHeld(AgentConversation, conversation === undefined ? undefined : { session, conversation }, NO_READ);
-	const view = useWatch(feed.kind === "ready" ? feed.held.can.read?.view : undefined);
-	const atStart =
-		typeof view === "object" &&
-		view !== null &&
-		"entries" in view &&
-		Array.isArray(view.entries) &&
-		view.entries.length === 0;
 	const canSend = feed.kind === "ready" && feed.held.can.send !== undefined;
 	const { onShown, error } = useMarkRead(session);
 	useHeld(SessionPresence, { session }, NO_READ);
@@ -42,9 +43,9 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 
 	return (
 		<AttachDrop to={composer}>
-			<div className={styles.chat} data-start={atStart && canSend} key={session}>
+			<div className={styles.chat} key={session}>
 				{error && <ErrorLine text={error} />}
-				<div className={styles.history} hidden={atStart && canSend}>
+				<div className={styles.history}>
 					<Transcript
 						conversation={conversation}
 						onPickModel={canSend ? () => composer.current?.pickModel() : undefined}
@@ -55,15 +56,6 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 				</div>
 				{canSend && conversation !== undefined && (
 					<div className={styles.composer}>
-						{atStart && (
-							<header className={styles.startHead}>
-								<PiMark size={52} />
-								<Heading level={2}>What do you want to do?</Heading>
-								<Text render={<p />}>
-									Work in <strong>Knowledge</strong>
-								</Text>
-							</header>
-						)}
 						<TranscriptDock>
 							{title && (
 								<Button
@@ -75,7 +67,14 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 									Ask about this note
 								</Button>
 							)}
-							<SessionComposer conversation={conversation} key={conversation} ref={composer} session={session} />
+							<InKnowledgeChat.Provider value>
+								<SessionComposer
+									conversation={conversation}
+									key={conversation}
+									ref={composer}
+									session={session}
+								/>
+							</InKnowledgeChat.Provider>
 						</TranscriptDock>
 					</div>
 				)}
