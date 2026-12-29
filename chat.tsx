@@ -1,7 +1,7 @@
 import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
-import { ErrorLine, NotAvailable, useHeld } from "@earendil-works/pi-roam/v1/web";
+import { ErrorLine, NotAvailable, PiMark, useHeld, useWatch } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import {
 	AttachDrop,
@@ -21,6 +21,13 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 	const main = useMainConversation(session);
 	const conversation = main.kind === "ready" ? main.main : undefined;
 	const feed = useHeld(AgentConversation, conversation === undefined ? undefined : { session, conversation }, NO_READ);
+	const view = useWatch(feed.kind === "ready" ? feed.held.can.read?.view : undefined);
+	const atStart =
+		typeof view === "object" &&
+		view !== null &&
+		"entries" in view &&
+		Array.isArray(view.entries) &&
+		view.entries.length === 0;
 	const canSend = feed.kind === "ready" && feed.held.can.send !== undefined;
 	const { onShown, error } = useMarkRead(session);
 	useHeld(SessionPresence, { session }, NO_READ);
@@ -34,24 +41,37 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 
 	return (
 		<AttachDrop to={composer}>
-			<div className={styles.chat} key={session}>
+			<div className={styles.chat} data-start={atStart && canSend} key={session}>
 				{error && <ErrorLine text={error} />}
-				<Transcript
-					conversation={conversation}
-					onPickModel={canSend ? () => composer.current?.pickModel() : undefined}
-					onQuote={canSend ? (quote) => composer.current?.quote(quote) : undefined}
-					onShown={onShown}
-					session={session}
-				/>
+				<div className={styles.history} hidden={atStart && canSend}>
+					<Transcript
+						conversation={conversation}
+						onPickModel={canSend ? () => composer.current?.pickModel() : undefined}
+						onQuote={canSend ? (quote) => composer.current?.quote(quote) : undefined}
+						onShown={onShown}
+						session={session}
+					/>
+				</div>
 				{canSend && conversation !== undefined && (
-					<TranscriptDock>
-						{title && (
-							<Button hierarchy="tertiary" onClick={insertNoteTitle} title={title}>
-								Ask about this note
-							</Button>
+					<div className={styles.composer}>
+						{atStart && (
+							<header className={styles.startHead}>
+								<PiMark size={52} />
+								<h2>What do you want to do?</h2>
+								<p>
+									Work in <strong>Knowledge</strong>
+								</p>
+							</header>
 						)}
-						<SessionComposer conversation={conversation} key={conversation} ref={composer} session={session} />
-					</TranscriptDock>
+						<TranscriptDock>
+							{title && (
+								<Button hierarchy="tertiary" onClick={insertNoteTitle} title={title}>
+									Ask about this note
+								</Button>
+							)}
+							<SessionComposer conversation={conversation} key={conversation} ref={composer} session={session} />
+						</TranscriptDock>
+					</div>
 				)}
 			</div>
 		</AttachDrop>
