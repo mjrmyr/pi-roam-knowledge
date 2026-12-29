@@ -149,6 +149,10 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		showPhonePane(pane);
 		if (phoneWidth()) showRail(false);
 	}
+	const choices = { main: mainOpen, graph, chat, browse: () => openMain(list), openExtra };
+	const mainTitle =
+		main.kind === "list" ? "My notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
+
 	function save(draft: Draft) {
 		if (!make || duplicate || !draft.title.trim() || action.pending) return;
 		const markdown = draft.source
@@ -192,28 +196,11 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					openExtra={openExtra}
 				/>
 				<div className={styles.work}>
-					<PaneBar
-						main={
-							mainOpen
-								? main.kind === "list"
-									? "My notes"
-									: main.kind === "draft"
-										? main.source
-											? "Branch"
-											: "New note"
-										: "Note"
-								: null
-						}
-						graph={graph}
-						chat={chat}
-						closeMain={() => showMain(false)}
-						closeGraph={() => showGraph(false)}
-						closeChat={() => showChat(false)}
-						browse={() => openMain(list)}
-						openExtra={openExtra}
-					/>
 					<div className={styles.panes}>
+						{!mainOpen && !graph && !chat && <PaneBar choices={choices} />}
+
 						<main className={styles.primary} data-pane="main" data-closed={!mainOpen}>
+							<PaneBar title={mainTitle} close={() => showMain(false)} choices={choices} />
 							{sources.map(
 								(from) => snapshots[from]?.error && <ErrorLine key={from} text={snapshots[from]?.error} />,
 							)}
@@ -344,16 +331,22 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 						</main>
 						{graph && (
 							<section className={styles.secondary} data-pane="graph" aria-label="Graph">
-								{notes.length ? (
-									<Graph notes={notes} active={active?.id ?? ""} open={open} />
-								) : (
-									<p>No notes to show yet.</p>
-								)}
+								<PaneBar title="Graph" close={() => showGraph(false)} choices={choices} />
+								<div className={styles.paneContent}>
+									{notes.length ? (
+										<Graph notes={notes} active={active?.id ?? ""} open={open} />
+									) : (
+										<p>No notes to show yet.</p>
+									)}
+								</div>
 							</section>
 						)}
 						{chat && (
 							<aside className={styles.secondary} data-pane="chat" aria-label="Chat">
-								<Chat key={chatSession} session={chatSession} title={active?.title ?? ""} />
+								<PaneBar title="Chat" close={() => showChat(false)} choices={choices} />
+								<div className={styles.paneContent}>
+									<Chat key={chatSession} session={chatSession} title={active?.title ?? ""} />
+								</div>
 							</aside>
 						)}
 					</div>

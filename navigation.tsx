@@ -2,7 +2,11 @@ import { Button, IconButton } from "@earendil-works/elanor-react";
 import { HomeApp } from "@earendil-works/pi-roam/v1/home";
 import {
 	AddIcon,
+	AppsIcon,
+	CloseIcon,
 	DockToRightIcon,
+	DraftIcon,
+	ForumIcon,
 	homePath,
 	Menu,
 	PiMark,
@@ -83,30 +87,25 @@ export function Rail({
 	);
 }
 
-export function PaneBar({
-	main,
-	graph,
-	chat,
-	closeMain,
-	closeGraph,
-	closeChat,
-	browse,
-	openExtra,
-}: {
-	main: string | null;
+export type PaneChoices = {
+	main: boolean;
 	graph: boolean;
 	chat: boolean;
-	closeMain: () => void;
-	closeGraph: () => void;
-	closeChat: () => void;
 	browse: () => void;
 	openExtra: (pane: ExtraPane) => void;
-}) {
+};
+
+export function PaneBar({ title, close, choices }: { title?: string; close?: () => void; choices: PaneChoices }) {
 	return (
-		<div className={styles.paneBar}>
-			{main !== null && <PaneTitle title={main} close={closeMain} />}
-			{graph && <PaneTitle title="Graph" close={closeGraph} />}
-			{chat && <PaneTitle title="Chat" close={closeChat} />}
+		<header className={styles.paneBar}>
+			{title && (
+				<div className={styles.paneTitle}>
+					<span>{title}</span>
+					<button type="button" aria-label={`Close ${title}`} onClick={close}>
+						<CloseIcon />
+					</button>
+				</div>
+			)}
 			<Menu.Root>
 				<Menu.Trigger render={<IconButton hierarchy="tertiary" aria-label="Add pane" />}>
 					<AddIcon />
@@ -114,28 +113,28 @@ export function PaneBar({
 				<Menu.Portal>
 					<Menu.Positioner align="start" sideOffset={4}>
 						<Menu.Popup>
-							{main === null && <Menu.Item onClick={browse}>My notes</Menu.Item>}
-							<Menu.Item disabled={graph} onClick={() => openExtra("graph")}>
-								Graph
-							</Menu.Item>
-							<Menu.Item disabled={chat} onClick={() => openExtra("chat")}>
-								Chat
-							</Menu.Item>
+							{!choices.main && (
+								<Menu.Item icon={<DraftIcon />} onClick={choices.browse}>
+									My notes
+								</Menu.Item>
+							)}
+							{!choices.graph && (
+								<Menu.Item icon={<AppsIcon />} onClick={() => choices.openExtra("graph")}>
+									Graph
+								</Menu.Item>
+							)}
+							{!choices.chat && (
+								<Menu.Item icon={<ForumIcon />} onClick={() => choices.openExtra("chat")}>
+									Chat
+								</Menu.Item>
+							)}
+							{choices.main && choices.graph && choices.chat && (
+								<Menu.Item disabled>All panes are open</Menu.Item>
+							)}
 						</Menu.Popup>
 					</Menu.Positioner>
 				</Menu.Portal>
 			</Menu.Root>
-		</div>
-	);
-}
-
-function PaneTitle({ title, close }: { title: string; close: () => void }) {
-	return (
-		<div className={styles.paneTitle}>
-			{title}
-			<button type="button" aria-label={`Close ${title}`} onClick={close}>
-				×
-			</button>
-		</div>
+		</header>
 	);
 }
