@@ -1,7 +1,8 @@
-import { Button } from "@earendil-works/elanor-react";
+import { Button, Search } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import {
+	AddIcon,
 	ChevronLeftIcon,
 	ErrorLine,
 	TextEditor,
@@ -201,20 +202,29 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			{sources.map((from) => snapshots[from]?.error && <ErrorLine key={from} text={snapshots[from]?.error} />)}
 			{main.kind === "list" && (
 				<section className={styles.list}>
-					<div className={styles.heading}>
+					<div className={styles.notesToolbar}>
 						<h2>My notes</h2>
-						<button type="button" disabled={!make} onClick={() => begin()}>
-							＋ New note
-						</button>
+						<div className={styles.notesActions}>
+							<Search
+								density="compact"
+								rootClassName={styles.notesSearch}
+								aria-label="Search notes"
+								placeholder="Search notes"
+								ref={searchField}
+								value={query}
+								onChange={(event) => search(event.target.value)}
+							/>
+							<Button
+								hierarchy="tertiary"
+								className={styles.newNote}
+								iconStart={<AddIcon />}
+								disabled={!make}
+								onClick={() => begin()}
+							>
+								New note
+							</Button>
+						</div>
 					</div>
-					<input
-						type="search"
-						aria-label="Search notes"
-						placeholder="Search notes"
-						ref={searchField}
-						value={query}
-						onChange={(event) => search(event.target.value)}
-					/>
 					{!loaded && <p>Loading notes…</p>}
 					{notes.length === 0 && loaded && <p>No notes yet. Create a note to start.</p>}
 					{notes

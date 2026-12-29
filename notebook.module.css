@@ -30,7 +30,7 @@
 	color: inherit;
 	font: inherit;
 	cursor: pointer;
-	border-radius: 6px;
+	border-radius: 0;
 	padding: 8px 10px;
 }
 .book :where(.phoneDestinations, .heading, .links, .draftActions) button:hover,
@@ -80,7 +80,7 @@
 	place-items: center;
 	min-width: 32px;
 	min-height: 32px;
-	border-radius: 6px;
+	border-radius: 0;
 }
 .rail footer a:hover {
 	background: var(--wash);
@@ -153,7 +153,7 @@
 	border-block-end: 1px solid var(--line);
 	border-radius: 0;
 }
-.book :where(input, textarea) {
+.draft :where(input, textarea) {
 	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
@@ -161,7 +161,7 @@
 	font: inherit;
 	background: var(--wash);
 	border: 1px solid var(--line);
-	border-radius: 6px;
+	border-radius: 0;
 	padding: 9px;
 }
 .draft {
@@ -229,4 +229,28 @@
 	.rail footer a {
 		min-height: 44px;
 	}
+}
+
+.notesToolbar {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px 16px;
+}
+.notesActions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex: 0 1 19rem;
+	min-width: 0;
+}
+.notesActions .notesSearch {
+	flex: 1;
+	min-width: 0;
+	border-radius: 0;
+}
+.notesActions .newNote {
+	flex: none;
+	border-radius: 0;
 }
