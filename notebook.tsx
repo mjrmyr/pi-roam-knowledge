@@ -139,7 +139,8 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 	const loaded = sources.every((from) => snapshots[from] !== undefined);
 	const view = main.kind === "draft" ? main.from : main;
 	const active = notes.find((note) => view.kind === "note" && note.id === view.id);
-	const chatSession = rows.find((row) => row.id === active?.id)?.session ?? session;
+	const activeRow = rows.find((row) => row.id === active?.id);
+	const chatSession = activeRow?.session ?? session;
 	const incoming = notes.filter((note) => active && note.links.includes(active.id));
 	const outgoing = notes.filter((note) => active?.links.includes(note.id));
 	const duplicate =
@@ -236,55 +237,56 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 						))}
 				</section>
 			)}
-			{main.kind === "note" && active && (
-				<div className={styles.noteHeading}>
-					<Button hierarchy="tertiary" iconStart={<ChevronLeftIcon />} onClick={() => openMain(list)}>
+			{main.kind === "note" && active && activeRow && (
+				<article className={styles.noteArticle}>
+					<Button
+						className={styles.backToNotes}
+						density="compact"
+						hierarchy="tertiary"
+						iconStart={<ChevronLeftIcon />}
+						onClick={() => openMain(list)}
+					>
 						My notes
 					</Button>
 					<div className={styles.heading}>
 						<h2>{active.title}</h2>
-						<button type="button" disabled={!make} onClick={() => begin(active)}>
-							＋ Branch
-						</button>
+						<Button hierarchy="tertiary" iconStart={<AddIcon />} disabled={!make} onClick={() => begin(active)}>
+							Branch
+						</Button>
 					</div>
-				</div>
+					<Document key={activeRow.id} session={activeRow.session} id={activeRow.id} active update={update} />
+					<div className={styles.links}>
+						<span>
+							Link a thought with <code>[[Note title]]</code>
+						</span>
+						{outgoing.length > 0 && (
+							<div>
+								Links{" "}
+								{outgoing.map((note) => (
+									<button type="button" key={note.id} onClick={() => open(note.id)}>
+										{note.title}
+									</button>
+								))}
+							</div>
+						)}
+						{incoming.length > 0 && (
+							<div>
+								Backlinks{" "}
+								{incoming.map((note) => (
+									<button type="button" key={note.id} onClick={() => open(note.id)}>
+										{note.title}
+									</button>
+								))}
+							</div>
+						)}
+					</div>
+				</article>
 			)}
-			{rows.map((row) => (
-				<Document
-					key={row.id}
-					session={row.session}
-					id={row.id}
-					active={main.kind === "note" && row.id === active?.id}
-					update={update}
-				/>
-			))}
-			{main.kind === "note" && active && (
-				<div className={styles.links}>
-					<span>
-						Link a thought with <code>[[Note title]]</code>
-					</span>
-					{outgoing.length > 0 && (
-						<div>
-							Links{" "}
-							{outgoing.map((note) => (
-								<button type="button" key={note.id} onClick={() => open(note.id)}>
-									{note.title}
-								</button>
-							))}
-						</div>
-					)}
-					{incoming.length > 0 && (
-						<div>
-							Backlinks{" "}
-							{incoming.map((note) => (
-								<button type="button" key={note.id} onClick={() => open(note.id)}>
-									{note.title}
-								</button>
-							))}
-						</div>
-					)}
-				</div>
-			)}
+			{rows
+				.filter((row) => main.kind !== "note" || row.id !== active?.id)
+				.map((row) => (
+					<Document key={row.id} session={row.session} id={row.id} active={false} update={update} />
+				))}
 			{main.kind === "note" && !active && <p>{loaded ? "Opening note…" : "Loading notes…"}</p>}
 			{main.kind === "draft" && (
 				<form

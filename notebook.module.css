@@ -101,8 +101,20 @@
 .primary > p {
 	padding: 0 var(--inset);
 }
-.noteHeading {
-	padding: 8px var(--inset);
+.noteArticle {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 8px;
+	min-height: 0;
+	padding: 8px var(--inset) 0;
+}
+.noteArticle .backToNotes {
+	align-self: flex-start;
+	padding-inline: 0;
+	color: var(--semantic-color-text-secondary);
+	background: transparent;
+	border-radius: 0;
 }
 .heading {
 	display: flex;
@@ -113,7 +125,7 @@
 .heading button {
 	flex: none;
 }
-:is(.noteHeading, .list, .draft) h2 {
+:is(.noteArticle, .list, .draft) h2 {
 	margin: 0;
 	font-size: 1.3rem;
 	line-height: 1.25;
@@ -122,13 +134,13 @@
 .editor {
 	flex: 1;
 	min-height: 0;
-	margin-inline: var(--inset);
 }
-.primary .editor[data-text-editor] :is([class~="cm-line"], [class~="cm-content"]) {
-	padding-inline: 0;
+.noteArticle [data-text-editor] :is([class~="cm-line"], [class~="cm-content"]) {
+	/* biome-ignore lint/complexity/noImportantStyles: CodeMirror injects its own unlayered line padding. */
+	padding-inline: 0 !important;
 }
 .links {
-	padding: 10px var(--inset);
+	padding-block: 10px;
 	max-height: 28%;
 	overflow: auto;
 	border-block-start: 1px solid var(--line);
