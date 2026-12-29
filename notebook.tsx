@@ -1,4 +1,4 @@
-import { Button, Field, Heading, IconButton, Input, Search, Text, TextArea } from "@earendil-works/elanor-react";
+import { Button, Field, Heading, Input, Search, Text, TextArea } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import {
@@ -249,16 +249,15 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			)}
 			{main.kind === "note" && active && activeRow && (
 				<article className={styles.noteArticle}>
-					<IconButton
+					<Button
 						className={`${styles.action} ${styles.backToNotes}`}
 						density="compact"
 						hierarchy="tertiary"
-						aria-label="Back to notes"
-						title="Back to notes"
+						iconStart={<ArrowBackIcon aria-hidden="true" />}
 						onClick={() => openMain(list)}
 					>
-						<ArrowBackIcon aria-hidden="true" />
-					</IconButton>
+						Back
+					</Button>
 					<div className={styles.heading}>
 						<Heading level={2}>{active.title}</Heading>
 						<Button
@@ -273,43 +272,42 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 						</Button>
 					</div>
 					<Document key={activeRow.id} session={activeRow.session} id={activeRow.id} active update={update} />
-					<div className={styles.links}>
-						<span>
-							Link a thought with <code>[[Note title]]</code>
-						</span>
-						{outgoing.length > 0 && (
-							<div>
-								Links{" "}
-								{outgoing.map((note) => (
-									<Button
-										className={styles.action}
-										hierarchy="tertiary"
-										density="compact"
-										key={note.id}
-										onClick={() => open(note.id)}
-									>
-										{note.title}
-									</Button>
-								))}
-							</div>
-						)}
-						{incoming.length > 0 && (
-							<div>
-								Backlinks{" "}
-								{incoming.map((note) => (
-									<Button
-										className={styles.action}
-										hierarchy="tertiary"
-										density="compact"
-										key={note.id}
-										onClick={() => open(note.id)}
-									>
-										{note.title}
-									</Button>
-								))}
-							</div>
-						)}
-					</div>
+					{(outgoing.length > 0 || incoming.length > 0) && (
+						<div className={styles.links}>
+							{outgoing.length > 0 && (
+								<div>
+									Links{" "}
+									{outgoing.map((note) => (
+										<Button
+											className={styles.action}
+											hierarchy="tertiary"
+											density="compact"
+											key={note.id}
+											onClick={() => open(note.id)}
+										>
+											{note.title}
+										</Button>
+									))}
+								</div>
+							)}
+							{incoming.length > 0 && (
+								<div>
+									Backlinks{" "}
+									{incoming.map((note) => (
+										<Button
+											className={styles.action}
+											hierarchy="tertiary"
+											density="compact"
+											key={note.id}
+											onClick={() => open(note.id)}
+										>
+											{note.title}
+										</Button>
+									))}
+								</div>
+							)}
+						</div>
+					)}
 				</article>
 			)}
 			{rows
