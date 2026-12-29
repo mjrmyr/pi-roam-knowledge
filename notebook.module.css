@@ -1,6 +1,7 @@
 .book {
 	--line: color-mix(in srgb, currentColor 14%, transparent);
 	--wash: color-mix(in srgb, currentColor 6%, transparent);
+	--inset: clamp(14px, 4%, 32px);
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -9,201 +10,253 @@
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 }
-.book > header,
-.body > main > section {
+.body,
+.work,
+.panes {
 	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 8px 12px;
-	border-bottom: 1px solid var(--line);
-	overflow: auto;
-	flex-shrink: 0;
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
 }
-.destinations {
-	display: flex;
+.body {
+	position: relative;
+}
+.work {
 	flex-direction: column;
-	gap: 3px;
-	padding-block-end: 8px;
-	border-bottom: 1px solid var(--line);
-	margin-block-end: 6px;
 }
-.destinations > :is(button, a) {
-	display: flex;
-	align-items: center;
-	text-align: start;
-	text-decoration: none;
-}
-
-.book :where(header, nav, footer, .start, .destinations, section, form, footer div) > button,
-.book :where(.destinations) > a {
+.book :where(.railActions, .noteHeading, .heading, .links, .draftActions, .paneTitle) button,
+.noteRow {
+	border: 0;
 	background: transparent;
-	border: none;
 	color: inherit;
-	padding: 7px 10px;
-	border-radius: 7px;
 	font: inherit;
 	cursor: pointer;
-	white-space: nowrap;
+	border-radius: 6px;
+	padding: 8px 10px;
+}
+.book :where(.railActions, .noteHeading, .heading, .links, .draftActions, .paneTitle) button:hover,
+.noteRow:hover {
+	background: var(--wash);
+	color: var(--semantic-color-text-link);
 }
 .book button:disabled {
 	opacity: 0.5;
 	cursor: default;
 }
-.book
-	:where(header, nav, footer, .start, .destinations, section)
-	:is(button, a):where(:hover, [aria-pressed="true"], [aria-current="true"]) {
-	background: var(--wash);
-	color: var(--semantic-color-text-link);
-}
-.body {
-	display: flex;
-	flex: 1;
-	min-height: 0;
-	position: relative;
-}
-.body > nav {
+.rail {
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
-	width: clamp(170px, 20vw, 270px);
-	padding: 12px;
-	border-right: 1px solid var(--line);
-	overflow: auto;
-}
-.body > nav > button {
-	text-align: left;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	justify-content: space-between;
+	border-inline-end: 1px solid var(--line);
+	width: clamp(160px, 17vw, 235px);
 	flex: none;
 }
-.body > nav input {
+.rail[data-expanded="false"] {
+	width: auto;
+	justify-content: flex-end;
+}
+.railActions,
+.phoneDestinations {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px;
+}
+.railActions button {
+	text-align: start;
+}
+.rail footer {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 8px;
+	border-block-start: 1px solid var(--line);
+}
+.rail footer a {
+	display: grid;
+	place-items: center;
+	min-width: 32px;
+	min-height: 32px;
+	border-radius: 6px;
+}
+.rail footer a:hover {
 	background: var(--wash);
-	padding: 9px 10px;
-	border-radius: 7px;
-	border: 1px solid var(--line);
-	width: 100%;
-	font: inherit;
-	color: inherit;
-	box-sizing: border-box;
 }
-.body > nav input[type="search"] {
-	margin-bottom: 10px;
+.paneBar {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 8px;
+	border-block-end: 1px solid var(--line);
+	min-height: 34px;
 }
-.body > main {
+.paneTitle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding-inline-start: 8px;
+	background: var(--wash);
+	border-radius: 6px;
+}
+.paneTitle button {
+	padding: 4px 7px;
+}
+.primary,
+.secondary {
 	display: flex;
 	flex: 1;
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
 }
-.body > main > section {
-	justify-content: space-between;
-	border: none;
-	padding: 20px 6% 10px;
+.primary[data-closed="true"] {
+	display: none;
 }
-.body h2 {
-	font-size: 21px;
-	line-height: 1.3;
-	letter-spacing: -0.03em;
+.secondary {
+	border-inline-start: 1px solid var(--line);
+	overflow: hidden;
+}
+.secondary > p,
+.primary > p {
+	padding: 0 var(--inset);
+}
+.noteHeading {
+	padding: 8px var(--inset);
+}
+.heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.heading button {
+	flex: none;
+}
+.book h2 {
 	margin: 0;
+	font-size: 1.3rem;
+	line-height: 1.25;
 	overflow-wrap: anywhere;
 }
 .editor {
 	flex: 1;
 	min-height: 0;
-	margin: 8px 5%;
+	margin-inline: var(--inset);
 }
-.body > main > footer {
-	padding: 14px 6%;
-	border-top: 1px solid var(--line);
-	color: var(--semantic-color-text-secondary);
+.editor [class~="cm-line"] {
+	padding-inline-start: 0;
+}
+.links {
+	padding: 10px var(--inset);
 	max-height: 28%;
 	overflow: auto;
+	border-block-start: 1px solid var(--line);
+	color: var(--semantic-color-text-secondary);
 }
-.body > main > footer button {
-	color: var(--semantic-color-text-link);
+.list,
+.draft {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 16px var(--inset);
+	min-height: 0;
+	overflow: auto;
 }
-.start {
-	margin: auto;
-	max-width: 330px;
-	padding: 25px;
-	line-height: 1.6;
+.list p,
+.draft p {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
 }
-.book .start button,
-.body > nav > button:disabled:first-of-type,
-.body > nav > button:not(:disabled):first-of-type {
+.noteRow {
+	text-align: start;
+	border-block-end: 1px solid var(--line);
+	border-radius: 0;
+}
+.book :where(input, textarea) {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	color: inherit;
+	font: inherit;
+	background: var(--wash);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 9px;
+}
+.draft {
+	flex: 1;
+}
+.draft label {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+.draftBody,
+.draftBody textarea {
+	flex: 1;
+	min-height: 85px;
+}
+.draftActions {
+	display: flex;
+	gap: 8px;
+}
+.draftActions button[type="submit"] {
 	background: var(--wash);
 	color: var(--semantic-color-text-link);
 }
-.body > aside {
-	width: clamp(320px, 34vw, 650px);
-	min-width: 0;
-	border-left: 1px solid var(--line);
-	overflow: hidden;
-}
-.book > header .dock {
-	display: grid;
-	place-items: center;
-}
-.scrim {
+.scrim,
+.phoneBar,
+.phoneDestinations {
 	display: none;
 }
+
 @media (max-width: 950px) {
-	.body[data-pane="chat"] > main {
+	.paneBar {
 		display: none;
 	}
-	.body > aside {
-		flex: 1;
-		width: 100%;
-		border: 0;
+	.phoneBar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		border-block-end: 1px solid var(--line);
+		padding: 4px 8px;
 	}
-	.body > .scrim {
-		display: block;
-		position: absolute;
-		inset: 0;
-		background: rgb(0 0 0 / 35%);
-		border: 0;
-		z-index: 1;
-		cursor: pointer;
+	.rail[data-expanded="false"] {
+		display: none;
 	}
-	.body > nav {
+	.rail[data-expanded="true"] {
 		position: absolute;
 		inset-block: 0;
 		inset-inline-start: 0;
-		box-sizing: border-box;
-		width: min(19rem, 84%);
 		z-index: 2;
+		width: min(17rem, 84%);
 		background: var(--semantic-color-background-canvas);
-		overscroll-behavior: contain;
 	}
-	@media (prefers-reduced-motion: no-preference) {
-		.body > nav {
-			animation: slide-in 160ms ease-out;
-		}
+	.scrim {
+		display: block;
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		background: rgb(0 0 0 / 35%);
+		border: 0;
 	}
-	.book > header {
-		flex-wrap: wrap;
-		padding: 4px 8px;
-		overflow: visible;
+	.phoneDestinations {
+		display: flex;
+		padding: 0;
 	}
-	.book > header > :is(button[type="button"], a) {
-		display: inline-grid;
-		place-items: center;
-		min-height: 44px;
-		min-width: 44px;
-		padding: 4px;
-	}
-	.body > nav > button,
-	.destinations > :is(button, a) {
+	.railActions button,
+	.noteRow,
+	.heading button,
+	.draftActions button,
+	.rail footer a {
 		min-height: 44px;
 	}
-}
-
-@keyframes slide-in {
-	from {
-		transform: translateX(-100%);
+	.body[data-phone-pane="main"] .primary {
+		display: flex;
 	}
-	to {
-		transform: translateX(0);
+	.body[data-phone-pane="main"] .secondary,
+	.body[data-phone-pane="graph"] :is([data-pane="main"], [data-pane="chat"]),
+	.body[data-phone-pane="chat"] :is([data-pane="main"], [data-pane="graph"]) {
+		display: none;
 	}
 }
