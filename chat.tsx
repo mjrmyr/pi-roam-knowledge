@@ -1,4 +1,4 @@
-import { Button } from "@earendil-works/elanor-react";
+import { Button, Heading, Text } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AgentConversation, SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
 import { ErrorLine, NotAvailable, PiMark, useHeld, useWatch } from "@earendil-works/pi-roam/v1/web";
@@ -13,6 +13,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useRef } from "react";
 import styles from "./chat.module.css";
+import controls from "./notebook.module.css";
 
 const NO_READ = [] as const;
 
@@ -57,15 +58,20 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 						{atStart && (
 							<header className={styles.startHead}>
 								<PiMark size={52} />
-								<h2>What do you want to do?</h2>
-								<p>
+								<Heading level={2}>What do you want to do?</Heading>
+								<Text render={<p />}>
 									Work in <strong>Knowledge</strong>
-								</p>
+								</Text>
 							</header>
 						)}
 						<TranscriptDock>
 							{title && (
-								<Button hierarchy="tertiary" onClick={insertNoteTitle} title={title}>
+								<Button
+									className={controls.action}
+									hierarchy="tertiary"
+									onClick={insertNoteTitle}
+									title={title}
+								>
 									Ask about this note
 								</Button>
 							)}

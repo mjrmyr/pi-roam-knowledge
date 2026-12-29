@@ -1,4 +1,4 @@
-import { Button, Search } from "@earendil-works/elanor-react";
+import { Button, Field, Heading, Input, Search, Text, TextArea } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import {
@@ -9,6 +9,7 @@ import {
 	useAction,
 	useCollabText,
 	useErrorText,
+	useNarrowViewport,
 	useThing,
 	useThings,
 	useWorkspace,
@@ -64,7 +65,7 @@ function Document({
 	if (!active) return null;
 	if (text.kind === "failed") return <ErrorLine text={errorText(text.error)} />;
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
-	if (text.kind !== "open") return <p>Opening note…</p>;
+	if (text.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
 	return <TextEditor className={styles.editor} label="Note" language="markdown" text={text} />;
 }
 
@@ -126,7 +127,9 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		tree: phoneWidth() ? paneTree([paneIds.main]) : openPane(paneTree([paneIds.main]), paneIds.chat, paneIds.main),
 		focus: paneIds.main as PaneId | undefined,
 	}));
-	const [rail, showRail] = useState(() => !phoneWidth());
+	const narrow = useNarrowViewport();
+	const [railOpen, showRail] = useState(false);
+	const [railExpanded, expandRail] = useState(true);
 	const [query, search] = useState("");
 	const searchField = useRef<HTMLInputElement>(null);
 	const update = useCallback(
@@ -178,7 +181,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					: opened;
 			return { tree, focus: pane };
 		});
-		if (phoneWidth()) showRail(false);
+		if (narrow) showRail(false);
 	}
 	const mainTitle =
 		main.kind === "list" ? "My notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
@@ -204,7 +207,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			{main.kind === "list" && (
 				<section className={styles.list}>
 					<div className={styles.notesToolbar}>
-						<h2>My notes</h2>
+						<Heading level={2}>My notes</Heading>
 						<div className={styles.notesActions}>
 							<Search
 								density="compact"
@@ -217,7 +220,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							/>
 							<Button
 								hierarchy="tertiary"
-								className={styles.newNote}
+								className={`${styles.action} ${styles.newNote}`}
 								iconStart={<AddIcon />}
 								disabled={!make}
 								onClick={() => begin()}
@@ -226,21 +229,26 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							</Button>
 						</div>
 					</div>
-					{!loaded && <p>Loading notes…</p>}
-					{notes.length === 0 && loaded && <p>No notes yet. Create a note to start.</p>}
+					{!loaded && <Text render={<p />}>Loading notes…</Text>}
+					{notes.length === 0 && loaded && <Text render={<p />}>No notes yet. Create a note to start.</Text>}
 					{notes
 						.filter((note) => `${note.title} ${note.text}`.toLowerCase().includes(query.toLowerCase()))
 						.map((note) => (
-							<button type="button" className={styles.noteRow} key={note.id} onClick={() => open(note.id)}>
+							<Button
+								hierarchy="tertiary"
+								className={`${styles.action} ${styles.noteRow}`}
+								key={note.id}
+								onClick={() => open(note.id)}
+							>
 								{note.title}
-							</button>
+							</Button>
 						))}
 				</section>
 			)}
 			{main.kind === "note" && active && activeRow && (
 				<article className={styles.noteArticle}>
 					<Button
-						className={styles.backToNotes}
+						className={`${styles.action} ${styles.backToNotes}`}
 						density="compact"
 						hierarchy="tertiary"
 						iconStart={<ChevronLeftIcon />}
@@ -249,8 +257,15 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 						My notes
 					</Button>
 					<div className={styles.heading}>
-						<h2>{active.title}</h2>
-						<Button hierarchy="tertiary" iconStart={<AddIcon />} disabled={!make} onClick={() => begin(active)}>
+						<Heading level={2}>{active.title}</Heading>
+						<Button
+							className={styles.action}
+							hierarchy="tertiary"
+							density="compact"
+							iconStart={<AddIcon />}
+							disabled={!make}
+							onClick={() => begin(active)}
+						>
 							Branch
 						</Button>
 					</div>
@@ -263,9 +278,15 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							<div>
 								Links{" "}
 								{outgoing.map((note) => (
-									<button type="button" key={note.id} onClick={() => open(note.id)}>
+									<Button
+										className={styles.action}
+										hierarchy="tertiary"
+										density="compact"
+										key={note.id}
+										onClick={() => open(note.id)}
+									>
 										{note.title}
-									</button>
+									</Button>
 								))}
 							</div>
 						)}
@@ -273,9 +294,15 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							<div>
 								Backlinks{" "}
 								{incoming.map((note) => (
-									<button type="button" key={note.id} onClick={() => open(note.id)}>
+									<Button
+										className={styles.action}
+										hierarchy="tertiary"
+										density="compact"
+										key={note.id}
+										onClick={() => open(note.id)}
+									>
 										{note.title}
-									</button>
+									</Button>
 								))}
 							</div>
 						)}
@@ -287,7 +314,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				.map((row) => (
 					<Document key={row.id} session={row.session} id={row.id} active={false} update={update} />
 				))}
-			{main.kind === "note" && !active && <p>{loaded ? "Opening note…" : "Loading notes…"}</p>}
+			{main.kind === "note" && !active && <Text render={<p />}>{loaded ? "Opening note…" : "Loading notes…"}</Text>}
 			{main.kind === "draft" && (
 				<form
 					className={styles.draft}
@@ -296,29 +323,39 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 						save(main);
 					}}
 				>
-					<h2>{main.source ? "Branch" : "New note"}</h2>
-					{main.source && <p>Continues {main.source.title}</p>}
-					<label>
-						Note title
-						<input
+					<Heading level={2}>{main.source ? "Branch" : "New note"}</Heading>
+					{main.source && <Text render={<p />}>Continues {main.source.title}</Text>}
+					<Field.Root className={styles.draftField}>
+						<Field.Label>Note title</Field.Label>
+						<Input
 							value={main.title}
 							onChange={(event) => setMain({ ...main, title: event.target.value })}
 							ref={focusTitle}
 						/>
-					</label>
-					<label className={styles.draftBody}>
-						Note body
-						<textarea value={main.body} onChange={(event) => setMain({ ...main, body: event.target.value })} />
-					</label>
-					{duplicate && <p>That title is taken.</p>}
+					</Field.Root>
+					<Field.Root className={`${styles.draftField} ${styles.draftBody}`}>
+						<Field.Label>Note body</Field.Label>
+						<TextArea value={main.body} onChange={(event) => setMain({ ...main, body: event.target.value })} />
+					</Field.Root>
+					{duplicate && <Text render={<p />}>That title is taken.</Text>}
 					<ErrorLine text={action.error} />
 					<div className={styles.draftActions}>
-						<button type="submit" disabled={!make || !main.title.trim() || duplicate || action.pending}>
+						<Button
+							type="submit"
+							className={styles.action}
+							hierarchy="tertiary"
+							disabled={!make || !main.title.trim() || duplicate || action.pending}
+						>
 							Create note
-						</button>
-						<button type="button" disabled={action.pending} onClick={() => openMain(main.from)}>
+						</Button>
+						<Button
+							className={styles.action}
+							hierarchy="tertiary"
+							disabled={action.pending}
+							onClick={() => openMain(main.from)}
+						>
 							Cancel
-						</button>
+						</Button>
 					</div>
 				</form>
 			)}
@@ -338,7 +375,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					{notes.length ? (
 						<Graph notes={notes} active={active?.id ?? ""} open={open} />
 					) : (
-						<p>No notes to show yet.</p>
+						<Text render={<p />}>No notes to show yet.</Text>
 					)}
 				</div>
 			),
@@ -368,22 +405,17 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				rows.map((row) => (
 					<Document key={row.id} session={row.session} id={row.id} active={false} update={update} />
 				))}
-			<div className={styles.phoneBar}>
-				<DockButton open={rail} toggle={() => showRail(!rail)} />
-				<span>Knowledge</span>
-			</div>
+			{narrow && (
+				<div className={styles.phoneBar}>
+					<DockButton open={railOpen} toggle={() => showRail(!railOpen)} />
+					<Text>Knowledge</Text>
+				</div>
+			)}
 			<div className={styles.body}>
-				{rail && (
-					<button
-						className={styles.scrim}
-						type="button"
-						aria-label="Close Knowledge sidebar"
-						onClick={() => showRail(false)}
-					/>
-				)}
 				<Rail
-					expanded={rail}
-					toggle={() => showRail(!rail)}
+					narrow={narrow}
+					expanded={narrow ? railOpen : railExpanded}
+					toggle={narrow ? () => showRail(!railOpen) : () => expandRail(!railExpanded)}
 					newNote={() => begin()}
 					search={focusSearch}
 					browse={() => openMain(list)}

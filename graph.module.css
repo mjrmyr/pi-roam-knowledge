@@ -24,47 +24,41 @@
 	stroke-width: 1.75;
 	stroke-opacity: 0.85;
 }
-.map button {
+
+.map .node {
 	position: absolute;
 	transform: translate(-50%, -50%);
+	padding: 0;
+	min-width: 0;
+	color: var(--semantic-color-text-secondary);
+}
+.nodeContent {
 	display: grid;
 	justify-items: center;
-	align-content: center;
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: 24px 18px;
 	align-items: center;
-	padding: 0;
-	border: none;
-	background: none;
-	cursor: pointer;
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-secondary);
+	width: 100%;
 }
-.map button span {
-	display: block;
+.dot {
 	aspect-ratio: 1;
 	border-radius: 50%;
 	background: currentColor;
-	box-shadow: 0 0 0 2px var(--semantic-color-background-canvas);
+	outline: 2px solid var(--semantic-color-background-canvas);
 }
-.map button strong {
+.nodeLabel {
 	max-width: 100%;
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-	font-weight: 400;
-	background: var(--semantic-color-background-canvas);
 }
-.map button[data-linked="true"],
-.map button[aria-current="true"],
-.map button:hover,
-.map button:focus-visible {
+.map .node:where([data-linked="true"], [aria-current="true"]) {
 	color: var(--semantic-color-text-link);
 }
-.map button[aria-current="true"] span {
-	outline: 2px solid currentColor;
+.node[aria-current="true"] .dot {
+	outline-color: currentColor;
 	outline-offset: 2px;
 }
-.map button[aria-current="true"] strong {
+.node[aria-current="true"] .nodeLabel {
 	font-weight: 650;
 }

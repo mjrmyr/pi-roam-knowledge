@@ -23,24 +23,13 @@
 .work {
 	flex-direction: column;
 }
-.book :where(.phoneDestinations, .heading, .links, .draftActions) button,
-.noteRow {
-	border: 0;
-	background: transparent;
-	color: inherit;
-	font: inherit;
-	cursor: pointer;
+.action {
+	--semantic-color-background-fill-ghost: var(--semantic-color-background-fill-ghost-neutral);
+	--semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+	--semantic-color-text-information: var(--semantic-color-text-primary);
 	border-radius: 0;
-	padding: 8px 10px;
-}
-.book :where(.phoneDestinations, .heading, .links, .draftActions) button:hover,
-.noteRow:hover {
-	background: var(--wash);
-	color: var(--semantic-color-text-link);
-}
-.book button:disabled {
-	opacity: 0.5;
-	cursor: default;
+	box-shadow: none;
 }
 .rail {
 	display: flex;
@@ -73,17 +62,12 @@
 	align-items: center;
 	gap: 4px;
 	padding: 8px;
-	border-block-start: 1px solid var(--line);
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
 }
-.rail footer a {
-	display: grid;
-	place-items: center;
+.rail .homeMark {
 	min-width: 32px;
 	min-height: 32px;
-	border-radius: 0;
-}
-.rail footer a:hover {
-	background: var(--wash);
+	padding-inline: 0;
 }
 .primary,
 .secondary {
@@ -113,8 +97,6 @@
 	align-self: flex-start;
 	padding-inline: 0;
 	color: var(--semantic-color-text-secondary);
-	background: transparent;
-	border-radius: 0;
 }
 .heading {
 	display: flex;
@@ -161,25 +143,20 @@
 	color: var(--semantic-color-text-secondary);
 }
 .noteRow {
+	justify-content: flex-start;
 	text-align: start;
 	border-block-end: 1px solid var(--line);
 	border-radius: 0;
 }
 .draft :where(input, textarea) {
-	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
-	color: inherit;
-	font: inherit;
-	background: var(--wash);
-	border: 1px solid var(--line);
 	border-radius: 0;
-	padding: 9px;
 }
 .draft {
 	flex: 1;
 }
-.draft label {
+.draftField {
 	display: flex;
 	flex-direction: column;
 	gap: 5px;
@@ -193,52 +170,36 @@
 	display: flex;
 	gap: 8px;
 }
-.draftActions button[type="submit"] {
-	background: var(--wash);
-	color: var(--semantic-color-text-link);
+.phoneBar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	border-block-end: 1px solid var(--line);
+	padding: 4px 8px;
 }
-.scrim,
-.phoneBar,
-.phoneDestinations {
-	display: none;
+.drawer {
+	display: flex;
+	flex-direction: column;
+	inline-size: min(20rem, 85vw);
+	block-size: 100dvh;
+	border-radius: 0;
+	padding: max(8px, var(--safe-area-inset-top, 0px)) 0 var(--safe-area-inset-bottom, 0px);
 }
-
+.drawerTitle {
+	padding-inline: 16px;
+}
+.drawer .rail {
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+	border: 0;
+}
 @media (max-width: 48rem) {
-	.phoneBar {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		border-block-end: 1px solid var(--line);
-		padding: 4px 8px;
-	}
-	.rail[data-expanded="false"] {
-		display: none;
-	}
-	.rail[data-expanded="true"] {
-		position: absolute;
-		inset-block: 0;
-		inset-inline-start: 0;
-		z-index: 2;
-		width: min(17rem, 84%);
-		background: var(--semantic-color-background-canvas);
-	}
-	.scrim {
-		display: block;
-		position: absolute;
-		inset: 0;
-		z-index: 1;
-		background: rgb(0 0 0 / 35%);
-		border: 0;
-	}
-	.phoneDestinations {
-		display: flex;
-		padding: 0;
-	}
 	.railActions button,
 	.noteRow,
 	.heading button,
 	.draftActions button,
-	.rail footer a {
+	.rail .homeMark {
 		min-height: 44px;
 	}
 }

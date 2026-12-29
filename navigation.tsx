@@ -1,4 +1,4 @@
-import { Button, IconButton } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Drawer, IconButton } from "@earendil-works/elanor-react";
 import { HomeApp } from "@earendil-works/pi-roam/v1/home";
 import {
 	AddIcon,
@@ -18,6 +18,7 @@ export type ExtraPane = "graph" | "chat";
 export function DockButton({ open, toggle }: { open: boolean; toggle: () => void }) {
 	return (
 		<IconButton
+			className={styles.action}
 			hierarchy="tertiary"
 			aria-controls="knowledge-sidebar"
 			aria-expanded={open}
@@ -30,6 +31,7 @@ export function DockButton({ open, toggle }: { open: boolean; toggle: () => void
 }
 
 export function Rail({
+	narrow,
 	expanded,
 	toggle,
 	newNote,
@@ -38,6 +40,7 @@ export function Rail({
 	canCreate,
 	openExtra,
 }: {
+	narrow: boolean;
 	expanded: boolean;
 	toggle: () => void;
 	newNote: () => void;
@@ -47,12 +50,12 @@ export function Rail({
 	openExtra: (pane: ExtraPane) => void;
 }) {
 	const href = useLinkHref();
-	return (
+	const sidebar = (
 		<nav id="knowledge-sidebar" aria-label="Knowledge" className={styles.rail} data-expanded={expanded}>
 			{expanded && (
 				<div className={styles.railActions}>
 					<Button
-						className={styles.railAction}
+						className={`${styles.action} ${styles.railAction}`}
 						hierarchy="tertiary"
 						iconStart={<AddIcon />}
 						disabled={!canCreate}
@@ -60,29 +63,69 @@ export function Rail({
 					>
 						New
 					</Button>
-					<Button className={styles.railAction} hierarchy="tertiary" iconStart={<SearchIcon />} onClick={search}>
+					<Button
+						className={`${styles.action} ${styles.railAction}`}
+						hierarchy="tertiary"
+						iconStart={<SearchIcon />}
+						onClick={search}
+					>
 						Search
 					</Button>
-					<div className={styles.phoneDestinations}>
-						<button type="button" onClick={browse}>
-							My notes
-						</button>
-						<button type="button" onClick={() => openExtra("graph")}>
-							Graph
-						</button>
-						<button type="button" onClick={() => openExtra("chat")}>
-							Chat
-						</button>
-					</div>
+					{narrow && (
+						<div className={styles.phoneDestinations}>
+							<Button className={`${styles.action} ${styles.railAction}`} hierarchy="tertiary" onClick={browse}>
+								My notes
+							</Button>
+							<Button
+								className={`${styles.action} ${styles.railAction}`}
+								hierarchy="tertiary"
+								onClick={() => openExtra("graph")}
+							>
+								Graph
+							</Button>
+							<Button
+								className={`${styles.action} ${styles.railAction}`}
+								hierarchy="tertiary"
+								onClick={() => openExtra("chat")}
+							>
+								Chat
+							</Button>
+						</div>
+					)}
 				</div>
 			)}
 			<footer>
-				<a aria-label="Home" title="Home" href={href(homePath([], HomeApp))}>
-					<PiMark size={20} />
-				</a>
+				<ButtonLink
+					className={`${styles.action} ${styles.homeMark}`}
+					hierarchy="tertiary"
+					aria-label="Home"
+					title="Home"
+					href={href(homePath([], HomeApp))}
+					iconStart={<PiMark size={20} />}
+				/>
 				<DockButton open={expanded} toggle={toggle} />
 			</footer>
 		</nav>
+	);
+	if (!narrow) return sidebar;
+	return (
+		<Drawer.Root
+			open={expanded}
+			onOpenChange={(next) => {
+				if (next !== expanded) toggle();
+			}}
+			swipeDirection="left"
+		>
+			<Drawer.Portal>
+				<Drawer.Backdrop />
+				<Drawer.Viewport>
+					<Drawer.Popup className={styles.drawer}>
+						<Drawer.Title className={styles.drawerTitle}>Knowledge</Drawer.Title>
+						{sidebar}
+					</Drawer.Popup>
+				</Drawer.Viewport>
+			</Drawer.Portal>
+		</Drawer.Root>
 	);
 }
 
@@ -90,7 +133,7 @@ export function AddPane({ views, onOpen }: { views: readonly ViewName[]; onOpen:
 	if (views.length === 0) return null;
 	return (
 		<Menu.Root>
-			<Menu.Trigger render={<IconButton hierarchy="tertiary" aria-label="Add pane" />}>
+			<Menu.Trigger render={<IconButton className={styles.action} hierarchy="tertiary" aria-label="Add pane" />}>
 				<AddIcon />
 			</Menu.Trigger>
 			<Menu.Portal>

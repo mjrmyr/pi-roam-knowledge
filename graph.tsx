@@ -1,5 +1,7 @@
+import { Button } from "@earendil-works/elanor-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import styles from "./graph.module.css";
+import controls from "./notebook.module.css";
 import type { Note } from "./notes.ts";
 
 const cellWidth = 108;
@@ -109,8 +111,9 @@ export function Graph({ notes, active, open }: { notes: readonly Note[]; active:
 					))}
 				</svg>
 				{nodes.map((node) => (
-					<button
-						type="button"
+					<Button
+						hierarchy="tertiary"
+						className={`${styles.node} ${controls.action}`}
 						key={node.id}
 						title={node.title}
 						aria-current={node.id === active}
@@ -118,9 +121,14 @@ export function Graph({ notes, active, open }: { notes: readonly Note[]; active:
 						onClick={() => open(node.id)}
 						style={{ left: `${node.left}%`, top: `${node.top}%`, width: `${80 / columns}%` }}
 					>
-						<span style={{ width: 10 + Math.min(10, Math.sqrt(node.neighbors.size) * 3) }} />
-						<strong>{node.title}</strong>
-					</button>
+						<span className={styles.nodeContent}>
+							<span
+								className={styles.dot}
+								style={{ width: 10 + Math.min(10, Math.sqrt(node.neighbors.size) * 3) }}
+							/>
+							<span className={styles.nodeLabel}>{node.title}</span>
+						</span>
+					</Button>
 				))}
 			</div>
 		</div>
