@@ -1,6 +1,7 @@
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import {
+	DockToRightIcon,
 	ErrorLine,
 	TextEditor,
 	useAction,
@@ -13,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { Chat } from "./chat.tsx";
 import { Graph } from "./graph.tsx";
+import { HomeLink } from "./home-link.tsx";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
 
@@ -63,7 +65,7 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 	const [branch, branchFrom] = useState("");
 	const [graph, showGraph] = useState(false);
 	const [chat, showChat] = useState(() => window.innerWidth > 950);
-	const [rail, showRail] = useState(() => window.innerWidth > 650);
+	const [rail, showRail] = useState(() => window.innerWidth > 950);
 	const update = useCallback(
 		(id: string, text: string) =>
 			setTexts((current) => (current[id] === text ? current : { ...current, [id]: text })),
@@ -78,13 +80,14 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 	function open(id: string) {
 		select(id);
 		showGraph(false);
-		if (window.innerWidth <= 650) showRail(false);
+		if (window.innerWidth <= 950) showRail(false);
 	}
 	function begin(parent: string) {
 		branchFrom(parent);
 		rename("");
 		create(true);
 		showRail(true);
+		if (window.innerWidth <= 950) showChat(false);
 	}
 	function save() {
 		if (!make || duplicate || !title.trim() || action.pending) return;
@@ -99,18 +102,28 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 	return (
 		<div className={styles.book}>
 			<header>
+				<HomeLink />
 				<button type="button" onClick={close}>
 					‹ Notebooks
 				</button>
-				<button type="button" aria-pressed={rail} onClick={() => showRail(!rail)}>
-					Notes · {notes.length}
+				<button
+					type="button"
+					className={styles.dock}
+					aria-expanded={rail}
+					aria-label={rail ? "Hide notes" : "Show notes"}
+					onClick={() => {
+						showRail(!rail);
+						if (!rail && window.innerWidth <= 950) showChat(false);
+					}}
+				>
+					<DockToRightIcon aria-hidden="true" />
 				</button>
 				<button
 					type="button"
 					aria-pressed={graph}
 					onClick={() => {
 						showGraph(!graph);
-						if (window.innerWidth <= 650) {
+						if (window.innerWidth <= 950) {
 							showRail(false);
 							showChat(false);
 						}
@@ -118,11 +131,18 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 				>
 					Graph
 				</button>
-				<button type="button" aria-pressed={chat} onClick={() => showChat(!chat)}>
+				<button
+					type="button"
+					aria-pressed={chat}
+					onClick={() => {
+						showChat(!chat);
+						if (!chat && window.innerWidth <= 950) showRail(false);
+					}}
+				>
 					Chat
 				</button>
 			</header>
-			<div className={styles.body}>
+			<div className={styles.body} data-pane={chat ? "chat" : rail ? "notes" : "editor"}>
 				{rail && (
 					<nav>
 						<button type="button" disabled={!make} onClick={() => begin("")}>

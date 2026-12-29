@@ -14,6 +14,7 @@ import {
 import { firstOffered, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { FirstLogin, useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type FormEvent, useState } from "react";
+import { HomeLink } from "./home-link.tsx";
 import styles from "./shelf.module.css";
 
 const NOTEBOOK_PREFIX = "Knowledge · ";
@@ -43,6 +44,7 @@ function Notebooks({ root, select }: NotebooksProps) {
 	return (
 		<div className={styles.shelf}>
 			<section className={styles.notebooks}>
+				<HomeLink />
 				<Heading level={2}>Notebooks</Heading>
 				<NewNotebook root={root} select={select} />
 				{places.kind === "loading" && <Text>Loading notebooks…</Text>}

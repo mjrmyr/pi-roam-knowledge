@@ -19,8 +19,10 @@
 	overflow: auto;
 	flex-shrink: 0;
 }
-.book > header button:first-child {
-	margin-right: auto;
+.book > header > a {
+	margin-inline-end: auto;
+	white-space: nowrap;
+	color: var(--semantic-color-text-link);
 }
 .book :where(header, nav, footer, .start, section, form, footer div) > button {
 	background: transparent;
@@ -125,28 +127,33 @@
 	border-left: 1px solid var(--line);
 	overflow: hidden;
 }
-@media (max-width: 950px) {
-	.body > aside {
-		position: absolute;
-		inset: 0 0 0 auto;
-		z-index: 3;
-		background: var(--semantic-color-background-canvas);
-		width: min(440px, 100%);
-	}
+.book > header .dock {
+	display: grid;
+	place-items: center;
 }
-@media (max-width: 650px) {
-	.body > nav {
-		position: absolute;
-		inset: 0;
-		width: auto;
-		z-index: 2;
-		background: var(--semantic-color-background-canvas);
+@media (max-width: 950px) {
+	.body[data-pane="chat"] > :not(aside),
+	.body[data-pane="notes"] > :not(nav) {
+		display: none;
+	}
+	.body > :is(nav, aside) {
+		flex: 1;
+		width: 100%;
+		border: 0;
 	}
 	.book > header {
-		gap: 0;
-		padding: 5px;
+		flex-wrap: wrap;
+		padding: 4px 8px;
+		overflow: visible;
 	}
-	.book > header > button[type="button"] {
-		padding: 7px;
+	.book > header > :is(button[type="button"], a) {
+		display: inline-grid;
+		place-items: center;
+		min-height: 44px;
+		min-width: 44px;
+		padding: 4px;
+	}
+	.body > nav > button {
+		min-height: 44px;
 	}
 }
