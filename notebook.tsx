@@ -249,17 +249,16 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			)}
 			{main.kind === "note" && active && activeRow && (
 				<article className={styles.noteArticle}>
-					<Button
-						className={`${styles.action} ${styles.backToNotes}`}
-						density="compact"
-						hierarchy="tertiary"
-						iconStart={<ArrowBackIcon aria-hidden="true" />}
-						onClick={() => openMain(list)}
-					>
-						Back
-					</Button>
-					<div className={styles.heading}>
-						<Heading level={2}>{active.title}</Heading>
+					<div className={styles.noteActions}>
+						<Button
+							className={`${styles.action} ${styles.backToNotes}`}
+							density="compact"
+							hierarchy="tertiary"
+							iconStart={<ArrowBackIcon aria-hidden="true" />}
+							onClick={() => openMain(list)}
+						>
+							Back
+						</Button>
 						<Button
 							className={styles.action}
 							hierarchy="tertiary"
@@ -271,12 +270,13 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							Branch
 						</Button>
 					</div>
+					<Heading level={2}>{active.title}</Heading>
 					<Document key={activeRow.id} session={activeRow.session} id={activeRow.id} active update={update} />
 					{(outgoing.length > 0 || incoming.length > 0) && (
 						<div className={styles.links}>
 							{outgoing.length > 0 && (
-								<div>
-									Links{" "}
+								<div className={styles.linkGroup}>
+									<Heading level={3}>Links</Heading>
 									{outgoing.map((note) => (
 										<Button
 											className={styles.action}
@@ -291,8 +291,8 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 								</div>
 							)}
 							{incoming.length > 0 && (
-								<div>
-									Backlinks{" "}
+								<div className={styles.linkGroup}>
+									<Heading level={3}>Backlinks</Heading>
 									{incoming.map((note) => (
 										<Button
 											className={styles.action}

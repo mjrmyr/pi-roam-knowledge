@@ -101,18 +101,14 @@
 	padding: 8px var(--inset) 0;
 }
 .noteArticle .backToNotes {
-	align-self: flex-start;
 	padding-inline: 0;
 	color: var(--semantic-color-text-secondary);
 }
-.heading {
+.noteActions {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-}
-.heading button {
-	flex: none;
 }
 :is(.noteArticle, .list, .draft) h2 {
 	margin: 0;
@@ -129,11 +125,29 @@
 	padding-inline: 0 !important;
 }
 .links {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 	padding-block: 10px;
 	max-height: 28%;
 	overflow: auto;
 	border-block-start: 1px solid var(--line);
 	color: var(--semantic-color-text-secondary);
+}
+.linkGroup {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+}
+.linkGroup h3 {
+	font: inherit;
+	margin: 0;
+}
+.linkGroup button {
+	justify-content: flex-start;
+	text-align: start;
+	white-space: normal;
+	overflow-wrap: anywhere;
 }
 .list,
 .draft {
@@ -241,8 +255,7 @@
 	.notesActions {
 		flex: 1;
 	}
-	.noteRow,
-	.links button {
+	.noteRow {
 		white-space: normal;
 		overflow-wrap: anywhere;
 		text-align: start;
@@ -257,11 +270,11 @@
 		overflow-wrap: anywhere;
 	}
 	.notesActions .newNote,
-	.noteArticle .backToNotes,
 	.railActions button,
 	.drawer .railFooter button,
 	.noteRow,
-	.heading button,
+	.noteActions button,
+	.linkGroup button,
 	.draftActions button,
 	.rail .homeMark {
 		min-height: 44px;
