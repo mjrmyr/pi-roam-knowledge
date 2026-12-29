@@ -162,7 +162,15 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					<DockToRightIcon aria-hidden="true" />
 				</button>
 			</header>
-			<div className={styles.body} data-pane={rail ? "notes" : chat ? "chat" : "editor"}>
+			<div className={styles.body} data-pane={chat ? "chat" : "editor"}>
+				{rail && (
+					<button
+						className={styles.scrim}
+						type="button"
+						aria-label="Close Knowledge menu"
+						onClick={() => showRail(false)}
+					/>
+				)}
 				{rail && (
 					<nav id="knowledge-menu" aria-label="Knowledge">
 						<div className={styles.destinations}>

@@ -27,15 +27,15 @@
 	border-bottom: 1px solid var(--line);
 	margin-block-end: 6px;
 }
-.destinations a {
-	color: var(--semantic-color-text-link);
-	padding: 7px 10px;
-}
-.destinations button {
-	text-align: left;
+.destinations > :is(button, a) {
+	display: flex;
+	align-items: center;
+	text-align: start;
+	text-decoration: none;
 }
 
-.book :where(header, nav, footer, .start, .destinations, section, form, footer div) > button {
+.book :where(header, nav, footer, .start, .destinations, section, form, footer div) > button,
+.book :where(.destinations) > a {
 	background: transparent;
 	border: none;
 	color: inherit;
@@ -51,7 +51,7 @@
 }
 .book
 	:where(header, nav, footer, .start, .destinations, section)
-	button:where(:hover, [aria-pressed="true"], [aria-current="true"]) {
+	:is(button, a):where(:hover, [aria-pressed="true"], [aria-current="true"]) {
 	background: var(--wash);
 	color: var(--semantic-color-text-link);
 }
@@ -145,15 +145,41 @@
 	display: grid;
 	place-items: center;
 }
+.scrim {
+	display: none;
+}
 @media (max-width: 950px) {
-	.body[data-pane="chat"] > :not(aside),
-	.body[data-pane="notes"] > :not(nav) {
+	.body[data-pane="chat"] > main {
 		display: none;
 	}
-	.body > :is(nav, aside) {
+	.body > aside {
 		flex: 1;
 		width: 100%;
 		border: 0;
+	}
+	.body > .scrim {
+		display: block;
+		position: absolute;
+		inset: 0;
+		background: rgb(0 0 0 / 35%);
+		border: 0;
+		z-index: 1;
+		cursor: pointer;
+	}
+	.body > nav {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		box-sizing: border-box;
+		width: min(19rem, 84%);
+		z-index: 2;
+		background: var(--semantic-color-background-canvas);
+		overscroll-behavior: contain;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.body > nav {
+			animation: slide-in 160ms ease-out;
+		}
 	}
 	.book > header {
 		flex-wrap: wrap;
@@ -170,5 +196,14 @@
 	.body > nav > button,
 	.destinations > :is(button, a) {
 		min-height: 44px;
+	}
+}
+
+@keyframes slide-in {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(0);
 	}
 }
