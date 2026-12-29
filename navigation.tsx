@@ -1,4 +1,4 @@
-import { Button, ButtonLink, Drawer, IconButton } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Drawer, IconButton, Sidebar } from "@earendil-works/elanor-react";
 import { HomeApp } from "@earendil-works/pi-roam/v1/home";
 import {
 	AddIcon,
@@ -50,9 +50,26 @@ export function Rail({
 	openExtra: (pane: ExtraPane) => void;
 }) {
 	const href = useLinkHref();
+	const home = (
+		<ButtonLink
+			className={`${styles.action} ${styles.homeMark}`}
+			hierarchy="tertiary"
+			aria-label="Home"
+			title="Home"
+			href={href(homePath([], HomeApp))}
+			iconStart={<PiMark size={20} />}
+		/>
+	);
 	const sidebar = (
-		<nav id="knowledge-sidebar" aria-label="Knowledge" className={styles.rail} data-expanded={expanded}>
-			{expanded && (
+		<Sidebar.Root
+			className={styles.rail}
+			render={<nav id="knowledge-sidebar" aria-label="Knowledge" />}
+			collapsed={!expanded}
+			onCollapsedChange={(next) => {
+				if (next !== !expanded) toggle();
+			}}
+		>
+			{expanded ? (
 				<div className={styles.railActions}>
 					<Button
 						className={`${styles.action} ${styles.railAction}`}
@@ -93,20 +110,44 @@ export function Rail({
 						</div>
 					)}
 				</div>
+			) : (
+				<div className={styles.compactActions}>
+					<IconButton
+						className={styles.action}
+						hierarchy="tertiary"
+						aria-label="New note"
+						title="New note"
+						disabled={!canCreate}
+						onClick={newNote}
+					>
+						<AddIcon />
+					</IconButton>
+					<IconButton
+						className={styles.action}
+						hierarchy="tertiary"
+						aria-label="Search notes"
+						title="Search notes"
+						onClick={search}
+					>
+						<SearchIcon />
+					</IconButton>
+				</div>
 			)}
-			<footer>
-				<ButtonLink
-					className={`${styles.action} ${styles.homeMark}`}
-					hierarchy="tertiary"
-					aria-label="Home"
-					title="Home"
-					href={href(homePath([], HomeApp))}
-					iconStart={<PiMark size={20} />}
-				/>
-				<DockButton open={expanded} toggle={toggle} />
-			</footer>
-		</nav>
+			<Sidebar.Footer className={styles.railFooter} render={<footer />}>
+				{expanded && home}
+				<Sidebar.Trigger
+					className={styles.action}
+					aria-controls="knowledge-sidebar"
+					aria-expanded={expanded}
+					aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
+				>
+					<DockToRightIcon aria-hidden="true" />
+				</Sidebar.Trigger>
+				{!expanded && home}
+			</Sidebar.Footer>
+		</Sidebar.Root>
 	);
+
 	if (!narrow) return sidebar;
 	return (
 		<Drawer.Root
