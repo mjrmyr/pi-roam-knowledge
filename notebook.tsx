@@ -221,7 +221,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							>
 								<input
 									aria-label="Note title"
-									placeholder="One idea…"
+									placeholder="Note title"
 									value={title}
 									onChange={(event) => rename(event.target.value)}
 									ref={focusTitle}
