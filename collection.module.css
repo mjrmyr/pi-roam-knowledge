@@ -1,0 +1,9 @@
+.start {
+	display: grid;
+	align-content: start;
+	justify-items: start;
+	gap: 12px;
+	max-inline-size: 34rem;
+	margin-inline: auto;
+	padding: clamp(24px, 8vh, 80px) 20px;
+}

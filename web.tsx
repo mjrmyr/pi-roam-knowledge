@@ -1,10 +1,9 @@
-import { defineFacet, type SessionId, Translations } from "@earendil-works/pi-roam/v1";
+import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { appView, DraftIcon, homePath, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
-import { useLayoutEffect, useState } from "react";
-import { Notebook } from "./notebook.tsx";
+import { useLayoutEffect } from "react";
+import { Collection } from "./collection.tsx";
 import { knowledgePlugin } from "./plugin.ts";
-import { Shelf } from "./shelf.tsx";
 
 const messages = knowledgePlugin.messages({ en: { app: "Knowledge" }, de: { app: "Wissen" } });
 const knowledgeApp = knowledgePlugin.app("app");
@@ -45,11 +44,6 @@ function KnowledgeTile({ onTile }: HomeTileProps) {
 	}, [title, onTile]);
 	return null;
 }
-function Knowledge() {
-	const [session, select] = useState<SessionId>();
-	if (!session) return <Shelf select={select} />;
-	return <Notebook key={session} session={session} close={() => select(undefined)} />;
-}
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 	homePart(self, { slot: "tile", part: knowledgePlugin.id("notebooks"), component: KnowledgeTile });
@@ -57,6 +51,6 @@ export default defineFacet((_host, self) => {
 		id: knowledgeApp,
 		title: messages.message("app"),
 		icon: DraftIcon,
-		component: Knowledge,
+		component: Collection,
 	});
 });

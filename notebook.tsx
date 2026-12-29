@@ -51,8 +51,49 @@ function Document({
 	return <TextEditor className={styles.editor} label="Note" language="markdown" text={text} />;
 }
 
-export function Notebook({ session, close }: { session: SessionId; close: () => void }) {
+type DocumentRow = { id: DocumentId; title: string };
+type Source = { rows: DocumentRow[]; error?: string };
+
+function DocumentsFrom({
+	session,
+	report,
+}: {
+	session: SessionId;
+	report: (session: SessionId, source: Source) => void;
+}) {
 	const listing = useThings(session, documents);
+	useEffect(() => {
+		if (listing.kind === "loading") return;
+		if (listing.kind !== "ready") {
+			report(session, { rows: [], error: listing.kind === "failed" ? listing.error : "Notes are unavailable." });
+			return;
+		}
+		const rows = listing.rows.flatMap((row) => {
+			const id = idOf(DocumentKind, row);
+			return id ? [{ id, title: row.name }] : [];
+		});
+		report(session, { rows });
+	}, [listing, session, report]);
+	return null;
+}
+
+export function Notebook({ session, sources }: { session: SessionId; sources: readonly SessionId[] }) {
+	const [snapshots, setSnapshots] = useState<Record<string, Source>>({});
+	const report = useCallback((from: SessionId, source: Source) => {
+		setSnapshots((current) => {
+			const previous = current[from];
+			if (
+				previous &&
+				previous.error === source.error &&
+				previous.rows.length === source.rows.length &&
+				previous.rows.every(
+					(row, index) => row.id === source.rows[index]?.id && row.title === source.rows[index]?.title,
+				)
+			)
+				return current;
+			return { ...current, [from]: source };
+		});
+	}, []);
 	const workspace = useWorkspace(session, empty);
 	const held = workspace.kind === "ready" ? workspace.held : undefined;
 	const action = useAction(held);
@@ -71,9 +112,11 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 			setTexts((current) => (current[id] === text ? current : { ...current, [id]: text })),
 		[],
 	);
-	const rows = listing.kind === "ready" ? listing.rows : [];
-	const notes = indexNotes(rows.map((row) => ({ id: row.thing, title: row.name, text: texts[row.thing] ?? "" })));
+	const rows = sources.flatMap((from) => (snapshots[from]?.rows ?? []).map((row) => ({ ...row, session: from })));
+	const notes = indexNotes(rows.map((row) => ({ id: row.id, title: row.title, text: texts[row.id] ?? "" })));
+	const loaded = sources.every((from) => snapshots[from] !== undefined);
 	const active = notes.find((note) => note.id === selected) ?? notes[0];
+	const chatSession = rows.find((row) => row.id === active?.id)?.session ?? session;
 	const incoming = notes.filter((note) => active && note.links.includes(active.id));
 	const outgoing = notes.filter((note) => active?.links.includes(note.id));
 	const duplicate = notes.some((note) => note.title.toLowerCase() === title.trim().toLowerCase());
@@ -104,6 +147,9 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 	}
 	return (
 		<div className={styles.book}>
+			{sources.map((from) => (
+				<DocumentsFrom key={from} session={from} report={report} />
+			))}
 			<header>
 				<button
 					type="button"
@@ -152,9 +198,7 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 							>
 								Chat
 							</button>
-							<button type="button" onClick={close}>
-								Notebooks
-							</button>
+
 							<HomeLink />
 						</div>
 						<button type="button" disabled={!make} onClick={() => begin("")}>
@@ -206,7 +250,8 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 					</nav>
 				)}
 				<main>
-					{listing.kind === "failed" && <ErrorLine text={listing.error} />}
+					{sources.map((from) => snapshots[from]?.error && <ErrorLine key={from} text={snapshots[from]?.error} />)}
+					{!loaded && !active && <p>Loading notes…</p>}
 					{active && !graph && (
 						<section>
 							<h2>{active.title}</h2>
@@ -215,21 +260,16 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 							</button>
 						</section>
 					)}
-					{rows.map((row) => {
-						const id = idOf(DocumentKind, row);
-						return (
-							id && (
-								<Document
-									key={row.thing}
-									session={session}
-									id={id}
-									active={!graph && row.thing === active?.id}
-									update={update}
-								/>
-							)
-						);
-					})}
-					{!active && listing.kind === "ready" && (
+					{rows.map((row) => (
+						<Document
+							key={row.id}
+							session={row.session}
+							id={row.id}
+							active={!graph && row.id === active?.id}
+							update={update}
+						/>
+					))}
+					{!active && loaded && (
 						<div className={styles.start}>
 							<h2>What are you thinking about?</h2>
 							<p>Write one idea in your own words, or explore a question with Pi.</p>
@@ -269,7 +309,7 @@ export function Notebook({ session, close }: { session: SessionId; close: () => 
 				</main>
 				{chat && (
 					<aside>
-						<Chat session={session} title={active?.title ?? ""} />
+						<Chat key={chatSession} session={chatSession} title={active?.title ?? ""} />
 					</aside>
 				)}
 			</div>

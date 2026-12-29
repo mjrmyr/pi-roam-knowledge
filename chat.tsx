@@ -29,7 +29,7 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 	if (main.kind === "unavailable") return <NotAvailable />;
 
 	function insertNoteTitle() {
-		composer.current?.insert(`About the Markdown note “${title}” in this notebook: `);
+		composer.current?.insert(`About the Markdown note “${title}”: `);
 	}
 
 	return (
