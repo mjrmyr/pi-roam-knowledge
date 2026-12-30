@@ -98,7 +98,7 @@
 	flex-direction: column;
 	gap: 8px;
 	min-height: 0;
-	padding: 8px var(--inset) 0;
+	padding: 8px var(--inset) max(16px, var(--safe-area-inset-bottom, 0px));
 }
 .noteActions {
 	display: flex;
