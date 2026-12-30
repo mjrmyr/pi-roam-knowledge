@@ -5,8 +5,3 @@
 	align-items: center;
 	column-gap: 8px;
 }
-
-.status {
-	color: var(--semantic-color-text-secondary);
-	font-size: 0.875rem;
-}
