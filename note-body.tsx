@@ -14,7 +14,15 @@ type SharedCursor = ReturnType<OpenText["session"]["cursors"]>[number];
 const fromSession = Annotation.define<boolean>();
 const writeGrant = new Compartment();
 
-export function NoteBody({ text, focusBody }: { text: OpenText; focusBody: boolean }) {
+export function NoteBody({
+	text,
+	focusBody,
+	resendSelection,
+}: {
+	text: OpenText;
+	focusBody: boolean;
+	resendSelection: () => void;
+}) {
 	const { session, writable } = text;
 	const host = useRef<HTMLDivElement>(null);
 	const currentView = useRef<EditorView>(null);
@@ -45,6 +53,7 @@ export function NoteBody({ text, focusBody }: { text: OpenText; focusBody: boole
 		const shadow = element.shadowRoot ?? mountEditorShadow(element);
 		let mounted = true;
 		let refusedEdit = false;
+		let visiblePeople = new Set<number>();
 		const view = new EditorView({
 			parent: shadow,
 			root: shadow,
@@ -94,6 +103,10 @@ export function NoteBody({ text, focusBody }: { text: OpenText; focusBody: boole
 		}
 		function refreshCursors() {
 			const cursors = session.cursors();
+			const people = new Set(cursors.flatMap((cursor) => (cursor.kind === "person" ? [cursor.client] : [])));
+			const newcomer = [...people].some((client) => !visiblePeople.has(client));
+			visiblePeople = people;
+			if (newcomer) resendSelection();
 			const sessions = [
 				...new Set(cursors.flatMap((cursor) => (cursor.kind === "agent" ? [cursor.session] : []))),
 			].sort();
@@ -120,6 +133,8 @@ export function NoteBody({ text, focusBody }: { text: OpenText; focusBody: boole
 		if (write.current && initialFocus.current) {
 			view.dispatch({ selection: { anchor: view.state.doc.length }, scrollIntoView: true });
 			view.focus();
+		} else {
+			session.select(0, 0);
 		}
 		return () => {
 			mounted = false;
@@ -127,7 +142,7 @@ export function NoteBody({ text, focusBody }: { text: OpenText; focusBody: boole
 			session.listen(undefined);
 			view.destroy();
 		};
-	}, [session]);
+	}, [session, resendSelection]);
 
 	return (
 		<>

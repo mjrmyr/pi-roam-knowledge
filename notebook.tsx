@@ -1,6 +1,6 @@
 import { Button, Field, Heading, Input, ProgressiveDisclosure, Search, Text } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
-import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { type DocumentId, DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	AddIcon,
@@ -10,7 +10,6 @@ import {
 	ErrorLine,
 	ManageDialog,
 	useAction,
-	useCollabText,
 	useErrorText,
 	useHeld,
 	useNarrowViewport,
@@ -40,12 +39,18 @@ import { Chat } from "./chat.tsx";
 import { Graph } from "./graph.tsx";
 import { AddPane, Rail, type ViewName } from "./navigation.tsx";
 import { NoteBody } from "./note-body.tsx";
+import { useNoteCollaboration } from "./note-collaboration.ts";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
 
 const empty = [] as const;
 const documents = { kind: DocumentKind, from: "here" } as const;
-type NoteDocument = { text: CollabText; markdown: string; error: string | undefined };
+type NoteDocument = {
+	text: CollabText;
+	markdown: string;
+	error: string | undefined;
+	resendSelection: () => void;
+};
 
 type NoteWatch = {
 	session: SessionId;
@@ -64,17 +69,17 @@ function WatchNote({ showingEditor, ...note }: NoteWatch & { showingEditor: bool
 function WatchNoteText({ session, id, report }: NoteWatch) {
 	const hold = useThing(DocumentKind, session, id, empty);
 	const held = hold.kind === "ready" ? hold.held : undefined;
-	const text = useCollabText(DocumentText, held?.can.read, held?.can.write);
+	const { text, resendSelection } = useNoteCollaboration(held?.can.read, held?.can.write);
 	const error = hold.kind === "failed" ? hold.error : undefined;
 
 	useLayoutEffect(() => {
 		const live = text.kind === "open" ? text.session : undefined;
 		function refresh() {
-			report(id, { text, markdown: live?.text.toString() ?? "", error });
+			report(id, { text, markdown: live?.text.toString() ?? "", error, resendSelection });
 		}
 		refresh();
 		return live?.follow(refresh);
-	}, [id, text, error, report]);
+	}, [id, text, error, report, resendSelection]);
 	return null;
 }
 
@@ -83,10 +88,10 @@ function NoteEditor({ document, focusBody }: { document: NoteDocument | undefine
 	const text = document?.text;
 	if (text?.kind === "failed") return <ErrorLine text={errorText(text.error)} />;
 	if (document?.error) return <ErrorLine text={document.error} />;
-	if (text?.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
+	if (!document || text?.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
 	return (
 		<div className={text.writable ? styles.writableEditor : styles.editor}>
-			<NoteBody text={text} focusBody={focusBody} />
+			<NoteBody text={text} focusBody={focusBody} resendSelection={document.resendSelection} />
 		</div>
 	);
 }
@@ -120,7 +125,10 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 		setNoteDocuments((current) => {
 			const previous = current[id];
 			const markdown = document.text.kind === "loading" ? (previous?.markdown ?? "") : document.markdown;
-			return previous?.text === document.text && previous.markdown === markdown && previous.error === document.error
+			return previous?.text === document.text &&
+				previous.markdown === markdown &&
+				previous.error === document.error &&
+				previous.resendSelection === document.resendSelection
 				? current
 				: { ...current, [id]: { ...document, markdown } };
 		});
