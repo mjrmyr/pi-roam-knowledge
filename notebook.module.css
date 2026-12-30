@@ -113,24 +113,21 @@
 	line-height: 1.25;
 	overflow-wrap: anywhere;
 }
-.editor {
-	position: relative;
+.editor,
+.writableEditor {
+	display: flex;
+	flex-direction: column;
 	flex: 1;
 	min-height: 0;
 }
-.emptyEditorHint {
-	position: absolute;
-	inset-block-start: 4px;
-	inset-inline-start: 6px;
-	pointer-events: none;
-	color: var(--semantic-color-text-secondary);
-	font-family: var(--semantic-typography-code-primary-font-family);
-	font-size: var(--semantic-typography-code-primary-font-size);
-	line-height: var(--semantic-typography-code-primary-line-height);
+.writableEditor {
+	border: 1px solid var(--line);
+	border-radius: var(--semantic-dimension-radius-small);
+	padding: 4px 8px;
 }
-.noteArticle [data-text-editor] :is([class~="cm-line"], [class~="cm-content"]) {
-	/* biome-ignore lint/complexity/noImportantStyles: CodeMirror injects its own unlayered line padding. */
-	padding-inline: 0 !important;
+.writableEditor:focus-within {
+	border-color: var(--semantic-color-focus-ring);
+	outline: 1px solid var(--semantic-color-focus-ring);
 }
 .links {
 	max-block-size: max(28%, 48px);

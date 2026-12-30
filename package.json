@@ -19,5 +19,13 @@
 		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
 		"test": "node --disable-warning=ExperimentalWarning --test --test-timeout=120000 --test-force-exit \"test/*.test.ts\""
 	},
-	"private": true
+	"private": true,
+	"dependencies": {
+		"@codemirror/commands": "6.11.2",
+		"@codemirror/lang-markdown": "6.5.3",
+		"@codemirror/language": "6.13.1",
+		"@codemirror/state": "6.7.6",
+		"@codemirror/view": "6.44.3",
+		"@lezer/highlight": "1.2.5"
+	}
 }

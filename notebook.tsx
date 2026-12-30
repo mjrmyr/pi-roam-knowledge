@@ -9,7 +9,6 @@ import {
 	type CollabText,
 	ErrorLine,
 	ManageDialog,
-	TextEditor,
 	useAction,
 	useCollabText,
 	useErrorText,
@@ -40,6 +39,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Chat } from "./chat.tsx";
 import { Graph } from "./graph.tsx";
 import { AddPane, Rail, type ViewName } from "./navigation.tsx";
+import { NoteBody } from "./note-body.tsx";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
 
@@ -72,25 +72,20 @@ function WatchNote({
 	return null;
 }
 
-function NoteEditor({ document }: { document: NoteDocument | undefined }) {
+function NoteEditor({ document, focusBody }: { document: NoteDocument | undefined; focusBody: boolean }) {
 	const errorText = useErrorText();
 	const text = document?.text;
 	if (text?.kind === "failed") return <ErrorLine text={errorText(text.error)} />;
 	if (document?.error) return <ErrorLine text={document.error} />;
 	if (text?.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
 	return (
-		<div className={styles.editor}>
-			<TextEditor label="Note body" language="markdown" text={text} />
-			{text.writable && document?.markdown === "" && (
-				<span className={styles.emptyEditorHint} aria-hidden="true">
-					Write your note…
-				</span>
-			)}
+		<div className={text.writable ? styles.writableEditor : styles.editor}>
+			<NoteBody text={text} focusBody={focusBody} />
 		</div>
 	);
 }
 
-type Browse = { kind: "list" } | { kind: "note"; id: string };
+type Browse = { kind: "list" } | { kind: "note"; id: string; focusBody: boolean };
 type Draft = { kind: "draft"; from: Browse; title: string; source?: { id: string; title: string } };
 type Main = Browse | Draft;
 const list: Browse = { kind: "list" };
@@ -155,10 +150,15 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 		if (narrow) showRail(false);
 	}
 	function open(id: string) {
-		openMain({ kind: "note", id });
+		openMain({ kind: "note", id, focusBody: false });
 	}
 	function begin(source?: Draft["source"]) {
-		openMain({ kind: "draft", from: source && view.kind === "note" ? view : list, title: "", source });
+		openMain({
+			kind: "draft",
+			from: source && view.kind === "note" ? { ...view, focusBody: false } : list,
+			title: "",
+			source,
+		});
 	}
 	function focusSearch() {
 		openMain(list);
@@ -196,7 +196,11 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 				ctx,
 			);
 			search("");
-			open(result.thing);
+			openMain({
+				kind: "note",
+				id: result.thing,
+				focusBody: !phoneWidth() && matchMedia("(pointer: fine)").matches,
+			});
 		});
 	}
 
@@ -271,7 +275,7 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 						</Button>
 					</div>
 					<Heading level={2}>{active.title}</Heading>
-					<NoteEditor document={noteDocuments[activeRow.id]} />
+					<NoteEditor document={noteDocuments[activeRow.id]} focusBody={main.focusBody} />
 					{(outgoing.length > 0 || incoming.length > 0) && (
 						<ProgressiveDisclosure.Root className={styles.links}>
 							<ProgressiveDisclosure.Trigger
