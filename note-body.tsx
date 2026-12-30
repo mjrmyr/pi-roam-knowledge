@@ -228,7 +228,13 @@ const markdownColors = HighlightStyle.define([
 ]);
 
 const editorTheme = EditorView.theme({
-	"&": { height: "100%", color: "var(--semantic-color-text-primary)" },
+	"&": {
+		height: "100%",
+		color: "var(--semantic-color-text-primary)",
+		fontSize: "18px",
+		lineHeight: "1.5",
+	},
+	"@media (max-width: 48rem)": { ".cm-content": { fontSize: "16px" } },
 	"&.cm-focused": { outline: "none" },
 	".cm-scroller": { overflow: "auto", fontFamily: "inherit" },
 	".cm-content": { minHeight: "100%" },
