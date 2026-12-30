@@ -181,14 +181,14 @@
 	max-inline-size: 48rem;
 	margin-inline: auto;
 	min-height: 0;
-	padding: 8px var(--inset) max(16px, var(--safe-area-inset-bottom, 0px));
+	padding: 20px var(--inset) max(16px, var(--safe-area-inset-bottom, 0px));
 }
 .noteActions {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	margin-block-end: 8px;
+	margin-block-end: 14px;
 }
 .noteTools {
 	display: flex;
