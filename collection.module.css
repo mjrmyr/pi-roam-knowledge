@@ -7,3 +7,21 @@
 	margin-inline: auto;
 	padding: clamp(24px, 8vh, 80px) 20px;
 }
+.notebooks {
+	width: 100%;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.notebook {
+	width: 100%;
+	justify-content: flex-start;
+	text-align: start;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.create {
+	display: grid;
+	justify-items: start;
+	gap: 8px;
+}

@@ -275,7 +275,7 @@
 		overflow-wrap: anywhere;
 	}
 	.notesActions .newNote,
-	.railActions button,
+	.railActions :is(button, a),
 	.drawer .railFooter button,
 	.noteRow,
 	.noteActions button,

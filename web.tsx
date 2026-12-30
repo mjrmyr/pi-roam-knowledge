@@ -1,14 +1,22 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { appView, Components, componentOf, DraftIcon, homePath, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	appView,
+	Components,
+	componentOf,
+	DraftIcon,
+	homePath,
+	useMessages,
+	workspaceView,
+} from "@earendil-works/pi-roam/v1/web";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { ComposerFooterView } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useLayoutEffect } from "react";
 import { ComposerFooterWithoutLocationInKnowledge } from "./chat.tsx";
-import { Collection } from "./collection.tsx";
-import { knowledgePlugin } from "./plugin.ts";
+import { Collection, NotebookPage, notebookInfo } from "./collection.tsx";
+import { knowledgeApp, knowledgePlugin, notebookView } from "./plugin.ts";
 
 const messages = knowledgePlugin.messages({ en: { app: "Knowledge" }, de: { app: "Wissen" } });
-const knowledgeApp = knowledgePlugin.app("app");
 const book: PixelGlyph = {
 	columns: 9,
 	cells: [
@@ -52,6 +60,14 @@ export default defineFacet((_host, self) => {
 		componentOf(ComposerFooterView, ComposerFooterWithoutLocationInKnowledge, { replaces: true }),
 	]);
 	homePart(self, { slot: "tile", part: knowledgePlugin.id("notebooks"), component: KnowledgeTile });
+	workspaceView(self, {
+		id: notebookView,
+		title: messages.message("app"),
+		kinds: [SessionWorkspace],
+		read: notebookInfo,
+		component: NotebookPage,
+		nests: false,
+	});
 	appView(self, {
 		id: knowledgeApp,
 		title: messages.message("app"),

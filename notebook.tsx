@@ -10,17 +10,21 @@ import {
 } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	AddIcon,
 	ArrowBackIcon,
 	ChevronRightIcon,
 	type CollabText,
 	ErrorLine,
+	ManageDialog,
 	TextEditor,
 	useAction,
 	useCollabText,
 	useErrorText,
+	useHeld,
 	useNarrowViewport,
+	useSheet,
 	useThing,
 	useThings,
 	useWorkspace,
@@ -86,54 +90,15 @@ function NoteEditor({ document }: { document: NoteDocument | undefined }) {
 	return <TextEditor className={styles.editor} label="Note" language="markdown" text={text} />;
 }
 
-type DocumentRow = { id: DocumentId; title: string };
-type Source = { rows: DocumentRow[]; error?: string };
-
-function DocumentsFrom({
-	session,
-	report,
-}: {
-	session: SessionId;
-	report: (session: SessionId, source: Source) => void;
-}) {
-	const listing = useThings(session, documents);
-	useEffect(() => {
-		if (listing.kind === "loading") return;
-		if (listing.kind !== "ready") {
-			report(session, { rows: [], error: listing.kind === "failed" ? listing.error : "Notes are unavailable." });
-			return;
-		}
-		const rows = listing.rows.flatMap((row) => {
-			const id = idOf(DocumentKind, row);
-			return id ? [{ id, title: row.name }] : [];
-		});
-		report(session, { rows });
-	}, [listing, session, report]);
-	return null;
-}
-
 type Browse = { kind: "list" } | { kind: "note"; id: string };
 type Draft = { kind: "draft"; from: Browse; title: string; body: string; source?: { id: string; title: string } };
 type Main = Browse | Draft;
 const list: Browse = { kind: "list" };
 
-export function Notebook({ session, sources }: { session: SessionId; sources: readonly SessionId[] }) {
-	const [snapshots, setSnapshots] = useState<Record<string, Source>>({});
-	const report = useCallback((from: SessionId, source: Source) => {
-		setSnapshots((current) => {
-			const previous = current[from];
-			if (
-				previous &&
-				previous.error === source.error &&
-				previous.rows.length === source.rows.length &&
-				previous.rows.every(
-					(row, index) => row.id === source.rows[index]?.id && row.title === source.rows[index]?.title,
-				)
-			)
-				return current;
-			return { ...current, [from]: source };
-		});
-	}, []);
+export function Notebook({ session, canShare }: { session: SessionId; canShare: boolean }) {
+	const shareSheet = useSheet();
+	useHeld(SessionPresence, { session }, empty);
+	const listing = useThings(session, documents);
 	const workspace = useWorkspace(session, empty);
 	const held = workspace.kind === "ready" ? workspace.held : undefined;
 	const action = useAction(held);
@@ -160,19 +125,29 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				: { ...current, [id]: document };
 		});
 	}, []);
-	const rows = sources.flatMap((from) => (snapshots[from]?.rows ?? []).map((row) => ({ ...row, session: from })));
+	const rows =
+		listing.kind === "ready"
+			? listing.rows.flatMap((row) => {
+					const id = idOf(DocumentKind, row);
+					return id ? [{ id, title: row.name }] : [];
+				})
+			: [];
 	const notes = indexNotes(
 		rows.map((row) => ({ id: row.id, title: row.title, text: noteDocuments[row.id]?.markdown ?? "" })),
 	);
-	const loaded = sources.every((from) => snapshots[from] !== undefined);
+	const loading = listing.kind === "loading";
 	const view = main.kind === "draft" ? main.from : main;
 	const active = notes.find((note) => view.kind === "note" && note.id === view.id);
 	const activeRow = rows.find((row) => row.id === active?.id);
-	const chatSession = activeRow?.session ?? session;
 	const incoming = notes.filter((note) => active && note.links.includes(active.id));
 	const outgoing = notes.filter((note) => active?.links.includes(note.id));
 	const duplicate =
 		main.kind === "draft" && notes.some((note) => note.title.toLowerCase() === main.title.trim().toLowerCase());
+
+	function shareNotebook() {
+		showRail(false);
+		shareSheet.open("share-notebook");
+	}
 
 	function openMain(next: Main) {
 		setMain(next);
@@ -229,7 +204,8 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 
 	const mainContent = (
 		<main className={styles.primary}>
-			{sources.map((from) => snapshots[from]?.error && <ErrorLine key={from} text={snapshots[from]?.error} />)}
+			{listing.kind === "failed" && <ErrorLine text={listing.error} />}
+			{listing.kind === "unavailable" && <ErrorLine text="Notes are unavailable." />}
 			{main.kind === "list" && (
 				<section className={styles.list}>
 					<div className={styles.notesToolbar}>
@@ -255,8 +231,10 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							</Button>
 						</div>
 					</div>
-					{!loaded && <Text render={<p />}>Loading notes…</Text>}
-					{notes.length === 0 && loaded && <Text render={<p />}>No notes yet. Create a note to start.</Text>}
+					{loading && <Text render={<p />}>Loading notes…</Text>}
+					{notes.length === 0 && listing.kind === "ready" && (
+						<Text render={<p />}>No notes yet. Create a note to start.</Text>
+					)}
 					{notes
 						.filter((note) => `${note.title} ${note.text}`.toLowerCase().includes(query.toLowerCase()))
 						.map((note) => (
@@ -350,7 +328,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					)}
 				</article>
 			)}
-			{main.kind === "note" && !active && <Text render={<p />}>{loaded ? "Opening note…" : "Loading notes…"}</Text>}
+			{main.kind === "note" && !active && <Text render={<p />}>{loading ? "Loading notes…" : "Opening note…"}</Text>}
 			{main.kind === "draft" && (
 				<form
 					className={styles.draft}
@@ -423,7 +401,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			keepMounted: true,
 			content: (
 				<div className={styles.secondary}>
-					<Chat key={chatSession} session={chatSession} title={active?.title ?? ""} />
+					<Chat session={session} title={active?.title ?? ""} />
 				</div>
 			),
 		},
@@ -435,11 +413,9 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 	const shownOnPhone = openPanes.find((pane) => pane === layout.focus) ?? openPanes[0];
 	return (
 		<div className={styles.book}>
-			{sources.map((from) => (
-				<DocumentsFrom key={from} session={from} report={report} />
-			))}
+			{shareSheet.isOpen("share-notebook") && <ManageDialog workspace={session} onClose={shareSheet.close} />}
 			{rows.map((row) => (
-				<WatchNote key={row.id} session={row.session} id={row.id} report={reportDocument} />
+				<WatchNote key={row.id} session={session} id={row.id} report={reportDocument} />
 			))}
 			<div className={styles.body}>
 				<Rail
@@ -450,6 +426,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					search={focusSearch}
 					browse={() => openMain(list)}
 					canCreate={!!make}
+					shareNotebook={canShare ? shareNotebook : undefined}
 					openExtra={openView}
 				/>
 				<div className={styles.work}>

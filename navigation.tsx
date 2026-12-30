@@ -8,6 +8,8 @@ import {
 	ForumIcon,
 	homePath,
 	Menu,
+	MenuBookIcon,
+	PersonAddIcon,
 	PiMark,
 	SearchIcon,
 	useLinkHref,
@@ -15,6 +17,7 @@ import {
 import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useMemo } from "react";
 import styles from "./notebook.module.css";
+import { knowledgeApp } from "./plugin.ts";
 export type ExtraPane = "graph" | "chat";
 
 function PhoneDock({ open, toggle, shared }: { open: boolean; toggle: () => void; shared: boolean }) {
@@ -45,6 +48,7 @@ export function Rail({
 	search,
 	browse,
 	canCreate,
+	shareNotebook,
 	openExtra,
 }: {
 	narrow: boolean;
@@ -54,6 +58,7 @@ export function Rail({
 	search: () => void;
 	browse: () => void;
 	canCreate: boolean;
+	shareNotebook: (() => void) | undefined;
 	openExtra: (pane: ExtraPane) => void;
 }) {
 	const href = useLinkHref();
@@ -97,6 +102,24 @@ export function Rail({
 						>
 							Search
 						</Button>
+						<ButtonLink
+							className={`${styles.action} ${styles.railAction}`}
+							hierarchy="tertiary"
+							iconStart={<MenuBookIcon />}
+							href={href(homePath([], knowledgeApp))}
+						>
+							Notebooks
+						</ButtonLink>
+						{shareNotebook && (
+							<Button
+								className={`${styles.action} ${styles.railAction}`}
+								hierarchy="tertiary"
+								iconStart={<PersonAddIcon />}
+								onClick={shareNotebook}
+							>
+								Share notebook
+							</Button>
+						)}
 						{narrow && (
 							<>
 								<Button
@@ -148,6 +171,25 @@ export function Rail({
 					>
 						<SearchIcon />
 					</IconButton>
+					<ButtonLink
+						className={styles.action}
+						hierarchy="tertiary"
+						aria-label="Notebooks"
+						title="Notebooks"
+						iconStart={<MenuBookIcon />}
+						href={href(homePath([], knowledgeApp))}
+					/>
+					{shareNotebook && (
+						<IconButton
+							className={styles.action}
+							hierarchy="tertiary"
+							aria-label="Share notebook"
+							title="Share notebook"
+							onClick={shareNotebook}
+						>
+							<PersonAddIcon />
+						</IconButton>
+					)}
 				</div>
 			)}
 			<Sidebar.Footer className={styles.railFooter} render={<footer />}>

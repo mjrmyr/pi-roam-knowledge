@@ -1,6 +1,6 @@
 import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
-import { AgentConversation, SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import { ErrorLine, NotAvailable, useHeld } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import {
@@ -32,7 +32,6 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 	const feed = useHeld(AgentConversation, conversation === undefined ? undefined : { session, conversation }, NO_READ);
 	const canSend = feed.kind === "ready" && feed.held.can.send !== undefined;
 	const { onShown, error } = useMarkRead(session);
-	useHeld(SessionPresence, { session }, NO_READ);
 
 	if (main.kind === "failed") return <ErrorLine text={main.error} />;
 	if (main.kind === "unavailable") return <NotAvailable />;
