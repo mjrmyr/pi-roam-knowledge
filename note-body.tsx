@@ -9,7 +9,7 @@ import {
 	StateField,
 	Transaction,
 } from "@codemirror/state";
-import { Decoration, type DecorationSet, EditorView, keymap, WidgetType } from "@codemirror/view";
+import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, WidgetType } from "@codemirror/view";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type CollabText, ErrorLine, useErrorText, useTargetNames } from "@earendil-works/pi-roam/v1/web";
 import { tags } from "@lezer/highlight";
@@ -152,7 +152,7 @@ function EditRefusal({ error }: { error: unknown }) {
 }
 
 function editable(writable: boolean) {
-	return [EditorState.readOnly.of(!writable), EditorView.editable.of(writable)];
+	return [EditorState.readOnly.of(!writable), EditorView.editable.of(writable), writable ? drawSelection() : []];
 }
 
 function mountEditorShadow(host: HTMLDivElement) {
@@ -239,6 +239,13 @@ const editorTheme = EditorView.theme({
 	".cm-scroller": { overflow: "auto", fontFamily: "inherit" },
 	".cm-content": { minHeight: "100%" },
 	".cm-line": { paddingInline: "0" },
+	".cm-cursorLayer .cm-cursor": { borderLeft: "2px solid currentColor", marginLeft: "-1px" },
+	".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": {
+		backgroundColor: "color-mix(in srgb, currentColor 20%, transparent)",
+	},
+	"@media (prefers-reduced-motion: reduce)": {
+		".cm-cursorLayer": { animationName: "none !important" },
+	},
 	".collaborator-selection": { backgroundColor: "color-mix(in srgb, var(--cursor-color) 20%, transparent)" },
 	".collaborator-caret": {
 		position: "relative",
