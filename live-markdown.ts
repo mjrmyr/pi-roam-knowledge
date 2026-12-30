@@ -4,6 +4,7 @@ import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate
 
 import {
 	deletedNoteLabel,
+	linksToDeletedNote,
 	type NoteTargets,
 	noteMarkdown,
 	noteTargets,
@@ -91,14 +92,14 @@ function preview(view: EditorView, openNote: (id: string) => void) {
 			const headingLevel = /^(?:ATX|Setext)Heading([1-6])$/.exec(node.name);
 			const headingLine = headingLevel && headingLines[Number(headingLevel[1]) - 1];
 			if (headingLine) decorations.push(headingLine.range(line.from));
-			if (node.name === "DeletedNote") {
-				const marker = deletedNote.range(node.from, node.to);
-				atomic.push(marker);
-				decorations.push(marker);
-				return false;
-			}
 			if (node.name === "WikiLink") {
-				const note = resolveWikiLink(wikiTarget(doc.sliceString(node.from, node.to)), targets);
+				const target = wikiTarget(doc.sliceString(node.from, node.to));
+				const note = resolveWikiLink(target, targets);
+				if (!note && linksToDeletedNote(target, targets)) {
+					const marker = deletedNote.range(node.from, node.to);
+					atomic.push(marker);
+					decorations.push(marker);
+				}
 				if (note) {
 					const label = Decoration.replace({ widget: new WikiLinkLabel(note.id, note.title, openNote) });
 					const replaced = label.range(node.from, node.to);

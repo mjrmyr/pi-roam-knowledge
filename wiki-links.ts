@@ -26,28 +26,23 @@ export function wikiTarget(markup: string): string {
 	return markup.slice(2, -2).split("|", 1)[0]?.trim() ?? "";
 }
 
+const noteIdShape = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function linksToDeletedNote(target: string, notes: NoteTargets): boolean {
+	return noteIdShape.test(target) && !notes.byId.has(target);
+}
+
 export function resolveWikiLink(target: string, notes: NoteTargets): NoteTitle | undefined {
 	return notes.byId.get(target) ?? notes.byTitle.get(titleKey(target)) ?? undefined;
 }
 
 export const deletedNoteLabel = "[Deleted note]";
-export const deletedNoteMarkdown = String.raw`\[Deleted note\]`;
 
 export const noteMarkdown = markdown({
 	base: markdownLanguage,
 	extensions: {
-		defineNodes: ["WikiLink", "DeletedNote"],
+		defineNodes: ["WikiLink"],
 		parseInline: [
-			{
-				name: "DeletedNote",
-				before: "Escape",
-				parse(context, next, start) {
-					if (next !== 92) return -1;
-					const end = start + deletedNoteMarkdown.length;
-					if (context.slice(start, end) !== deletedNoteMarkdown) return -1;
-					return context.addElement(context.elt("DeletedNote", start, end));
-				},
-			},
 			{
 				name: "WikiLink",
 				before: "Link",

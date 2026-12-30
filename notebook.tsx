@@ -41,7 +41,6 @@ import { KnowledgeList, KnowledgeListRow } from "./knowledge-list.tsx";
 import { AddPane, type NotebookRailState, Rail, type ViewName } from "./navigation.tsx";
 import { NoteBody } from "./note-body.tsx";
 import { useNoteCollaboration } from "./note-collaboration.ts";
-import { markDeletedNoteLinks } from "./note-deletion.ts";
 import { NoteOptions } from "./note-options.tsx";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
@@ -319,7 +318,6 @@ export function Notebook({
 
 		async function deleteNote(context: Context) {
 			if (!removeThing) return;
-			await markDeletedNoteLinks(row.id, targets, (id) => noteDocuments[id]?.text);
 			await removeThing({ thing: row.id }, context);
 			setMain((current) => (current.kind === "note" && current.id === row.id ? list : current));
 		}
