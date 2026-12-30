@@ -49,7 +49,7 @@ export function NoteOptions({
 			{open === "rename" && renameNote && (
 				<ConfirmSheet
 					title="Rename note"
-					text="Links to this note will keep working."
+					text="Links stored by ID will keep working."
 					act="Rename"
 					danger={false}
 					onClose={() => setOpen(undefined)}

@@ -44,7 +44,6 @@ import { useNoteCollaboration } from "./note-collaboration.ts";
 import { NoteOptions } from "./note-options.tsx";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
-import { preserveNoteLinks } from "./rename-note.ts";
 import { type NoteTargets, noteTargets, titleKey } from "./wiki-links.ts";
 
 const empty = [] as const;
@@ -314,7 +313,6 @@ export function Notebook({
 			if (rows.some((other) => other.id !== row.id && titleKey(other.title) === titleKey(name))) {
 				throw new Error("A note with that title already exists.");
 			}
-			await preserveNoteLinks(row.id, targets, (id) => noteDocuments[id]?.text);
 			await renameThing({ thing: row.id, name }, context);
 		}
 

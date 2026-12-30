@@ -64,16 +64,12 @@ export function wikiLinks(text: string): WikiLink[] {
 	return links;
 }
 
-export function stabilizeWikiLinks(
-	text: string,
-	targets: NoteTargets,
-	include: (link: WikiLink, resolved: NoteTitle) => boolean,
-) {
+export function stabilizeWikiLinks(text: string, targets: NoteTargets, include: (link: WikiLink) => boolean) {
 	return wikiLinks(text).flatMap((link) => {
 		const { from, to, target } = link;
 		if (targets.byId.has(target)) return [];
 		const resolved = resolveWikiLink(target, targets);
-		if (!resolved || !include(link, resolved)) return [];
+		if (!resolved || !include(link)) return [];
 		const separator = text.indexOf("|", from + 2);
 		const endOfTarget = separator >= 0 && separator < to ? separator : to - 2;
 		return [{ from: from + 2, to: endOfTarget, insert: resolved.id }];
