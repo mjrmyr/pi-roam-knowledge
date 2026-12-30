@@ -8,8 +8,9 @@ import { tags } from "@lezer/highlight";
 import { type ReactNode, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { collaboratorCursors, setCollaboratorCursors } from "./collaborator-cursors.ts";
 import { insertDictation } from "./dictation.ts";
-import { liveMarkdown } from "./live-markdown.ts";
+import { liveMarkdown, setWikiTargets } from "./live-markdown.ts";
 import { NoteDictation } from "./note-dictation.tsx";
+import type { NoteTargets } from "./wiki-links.ts";
 
 type OpenText = Extract<CollabText, { kind: "open" }>;
 type SharedCursor = ReturnType<OpenText["session"]["cursors"]>[number];
@@ -21,15 +22,24 @@ export function NoteBody({
 	focusBody,
 	resendSelection,
 	renderHeader,
+	targets,
+	openNote,
 }: {
 	text: OpenText;
 	focusBody: boolean;
 	resendSelection: () => void;
 	renderHeader: (dictation: ReactNode) => ReactNode;
+	targets: NoteTargets;
+	openNote: (id: string) => void;
 }) {
 	const { session, writable } = text;
 	const host = useRef<HTMLDivElement>(null);
 	const currentView = useRef<EditorView>(null);
+	const wikiLinks = useRef({ targets, openNote });
+	useLayoutEffect(() => {
+		if (wikiLinks.current.targets !== targets) currentView.current?.dispatch({ effects: setWikiTargets.of(targets) });
+		wikiLinks.current = { targets, openNote };
+	}, [targets, openNote]);
 	const initialFocus = useRef(focusBody);
 	const write = useRef(writable);
 	const [refusal, refuse] = useState<{ error: unknown }>();
@@ -70,7 +80,7 @@ export function NoteBody({
 					EditorView.contentAttributes.of({ "aria-label": "Note body" }),
 					history(),
 					keymap.of([...defaultKeymap, ...historyKeymap]),
-					liveMarkdown,
+					liveMarkdown(wikiLinks.current.targets, (id) => wikiLinks.current.openNote(id)),
 					syntaxHighlighting(markdownColors),
 					collaboratorCursors,
 					editorTheme,

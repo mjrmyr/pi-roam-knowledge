@@ -1,4 +1,4 @@
-import { Button, Field, Heading, IconButton, Input, ProgressiveDisclosure, Text } from "@earendil-works/elanor-react";
+import { Button, Field, Heading, Input, ProgressiveDisclosure, Text } from "@earendil-works/elanor-react";
 import { type Context, idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
@@ -7,12 +7,8 @@ import {
 	ArrowBackIcon,
 	ChevronRightIcon,
 	type CollabText,
-	ConfirmSheet,
-	DeleteIcon,
 	ErrorLine,
 	ManageDialog,
-	Menu,
-	MoreHorizIcon,
 	useAction,
 	useErrorText,
 	useHeld,
@@ -37,7 +33,7 @@ import {
 	paneTree,
 	splitPane,
 } from "@earendil-works/pi-roam/v1/web/layout";
-import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Chat } from "./chat.tsx";
 import { CreateButton } from "./create-button.tsx";
 import { Graph } from "./graph.tsx";
@@ -45,8 +41,11 @@ import { KnowledgeList, KnowledgeListRow } from "./knowledge-list.tsx";
 import { AddPane, type NotebookRailState, Rail, type ViewName } from "./navigation.tsx";
 import { NoteBody } from "./note-body.tsx";
 import { useNoteCollaboration } from "./note-collaboration.ts";
+import { NoteOptions } from "./note-options.tsx";
 import styles from "./notebook.module.css";
 import { indexNotes } from "./notes.ts";
+import { preserveNoteLinks } from "./rename-note.ts";
+import { type NoteTargets, noteTargets, titleKey } from "./wiki-links.ts";
 
 const empty = [] as const;
 const documents = { kind: DocumentKind, from: "here" } as const;
@@ -94,14 +93,18 @@ function NoteEditor({
 	title,
 	back,
 	branch,
-	deleteNote,
+	options,
+	targets,
+	openNote,
 }: {
 	document: NoteDocument | undefined;
 	focusBody: boolean;
 	title: string;
 	back: () => void;
 	branch: (() => void) | undefined;
-	deleteNote: ((context: Context) => Promise<void>) | undefined;
+	options: ReactNode;
+	targets: NoteTargets;
+	openNote: (id: string) => void;
 }) {
 	const errorText = useErrorText();
 	const text = document?.text;
@@ -130,7 +133,7 @@ function NoteEditor({
 						>
 							Branch
 						</Button>
-						{deleteNote && <DeleteNoteMenu title={title} onDelete={deleteNote} />}
+						{options}
 					</div>
 				</div>
 				<Heading level={2}>{title}</Heading>
@@ -144,6 +147,8 @@ function NoteEditor({
 				focusBody={focusBody}
 				resendSelection={document.resendSelection}
 				renderHeader={renderHeader}
+				targets={targets}
+				openNote={openNote}
 			/>
 		);
 	}
@@ -152,39 +157,6 @@ function NoteEditor({
 		<>
 			{renderHeader(null)}
 			{error ? <ErrorLine text={error} /> : <Text render={<p />}>Opening note…</Text>}
-		</>
-	);
-}
-
-function DeleteNoteMenu({ title, onDelete }: { title: string; onDelete: (context: Context) => Promise<void> }) {
-	const [confirming, setConfirming] = useState(false);
-	return (
-		<>
-			<Menu.Root>
-				<Menu.Trigger
-					render={<IconButton className={styles.action} hierarchy="tertiary" aria-label="Note options" />}
-				>
-					<MoreHorizIcon aria-hidden="true" />
-				</Menu.Trigger>
-				<Menu.Portal>
-					<Menu.Positioner align="end" sideOffset={4}>
-						<Menu.Popup>
-							<Menu.Item icon={<DeleteIcon />} onClick={() => setConfirming(true)}>
-								Delete note
-							</Menu.Item>
-						</Menu.Popup>
-					</Menu.Positioner>
-				</Menu.Portal>
-			</Menu.Root>
-			{confirming && (
-				<ConfirmSheet
-					title={`Delete “${title}”?`}
-					text="This permanently deletes the note for everyone. It can’t be undone."
-					act="Delete note"
-					onClose={() => setConfirming(false)}
-					onConfirm={onDelete}
-				/>
-			)}
 		</>
 	);
 }
@@ -213,6 +185,7 @@ export function Notebook({
 	const action = useAction(held);
 	const make = held?.can.make;
 	const move = held?.can.move;
+	const rename = held?.can.rename;
 	const [noteDocuments, setNoteDocuments] = useState<Record<string, NoteDocument>>({});
 	const [main, setMain] = useState<Main>(list);
 	const [layout, setLayout] = useState(() => ({
@@ -234,15 +207,28 @@ export function Notebook({
 				: { ...current, [id]: { ...document, markdown } };
 		});
 	}, []);
-	const rows =
-		listing.kind === "ready"
-			? listing.rows.flatMap((row) => {
-					const id = idOf(DocumentKind, row);
-					return id ? [{ id, title: row.name, canDelete: row.kept === null && row.places }] : [];
-				})
-			: [];
+	const visibleRows = listing.kind === "ready" ? listing.rows : empty;
+	const rows = useMemo(
+		() =>
+			visibleRows.flatMap((row) => {
+				const id = idOf(DocumentKind, row);
+				return id
+					? [
+							{
+								id,
+								title: row.name,
+								canDelete: row.kept === null && row.places,
+								canRename: row.letIn && !row.fixed,
+							},
+						]
+					: [];
+			}),
+		[visibleRows],
+	);
+	const targets = useMemo(() => noteTargets(rows), [rows]);
 	const notes = indexNotes(
 		rows.map((row) => ({ id: row.id, title: row.title, text: noteDocuments[row.id]?.markdown ?? "" })),
+		targets,
 	);
 	const loading = listing.kind === "loading";
 	const view = main.kind === "draft" ? main.from : main;
@@ -250,8 +236,7 @@ export function Notebook({
 	const activeRow = rows.find((row) => row.id === active?.id);
 	const incoming = notes.filter((note) => active && note.links.includes(active.id));
 	const outgoing = notes.filter((note) => active?.links.includes(note.id));
-	const duplicate =
-		main.kind === "draft" && notes.some((note) => note.title.toLowerCase() === main.title.trim().toLowerCase());
+	const duplicate = main.kind === "draft" && notes.some((note) => titleKey(note.title) === titleKey(main.title));
 
 	function shareNotebook() {
 		closeDrawer();
@@ -303,7 +288,7 @@ export function Notebook({
 
 	function save(draft: Draft) {
 		if (!make || duplicate || !draft.title.trim() || action.pending) return;
-		const markdown = draft.source ? `Continues [[${draft.source.id}|${draft.source.title}]]\n\n` : "";
+		const markdown = draft.source ? `Continues [[${draft.source.id}]]\n\n` : "";
 		void action.run(async (ctx) => {
 			const result = await make.makeThing(
 				{ kind: DocumentKind.name, name: draft.title.trim(), input: { markdown } },
@@ -316,6 +301,36 @@ export function Notebook({
 				focusBody: !phoneWidth() && matchMedia("(pointer: fine)").matches,
 			});
 		});
+	}
+
+	function noteOptions(row: (typeof rows)[number]) {
+		const renameThing = row.canRename ? rename?.renameThing : undefined;
+		const removeThing = row.canDelete ? move?.removeThing : undefined;
+		if (!renameThing && !removeThing) return null;
+
+		async function renameNote(name: string, context: Context) {
+			if (!renameThing || name === row.title) return;
+			if (!name) throw new Error("Enter a note title.");
+			if (rows.some((other) => other.id !== row.id && titleKey(other.title) === titleKey(name))) {
+				throw new Error("A note with that title already exists.");
+			}
+			await preserveNoteLinks(row.id, targets, (id) => noteDocuments[id]?.text);
+			await renameThing({ thing: row.id, name }, context);
+		}
+
+		async function deleteNote(context: Context) {
+			if (!removeThing) return;
+			await removeThing({ thing: row.id }, context);
+			setMain((current) => (current.kind === "note" && current.id === row.id ? list : current));
+		}
+
+		return (
+			<NoteOptions
+				title={row.title}
+				renameNote={renameThing ? renameNote : undefined}
+				deleteNote={removeThing ? deleteNote : undefined}
+			/>
+		);
 	}
 
 	const openPanes = panesOf(layout.tree);
@@ -368,16 +383,9 @@ export function Notebook({
 							title={active.title}
 							back={() => openMain(list)}
 							branch={make ? () => begin(active) : undefined}
-							deleteNote={
-								move && activeRow.canDelete
-									? async (context) => {
-											await move.removeThing({ thing: activeRow.id }, context);
-											setMain((current) =>
-												current.kind === "note" && current.id === activeRow.id ? list : current,
-											);
-										}
-									: undefined
-							}
+							targets={targets}
+							openNote={open}
+							options={noteOptions(activeRow)}
 						/>
 					)}
 					{(outgoing.length > 0 || incoming.length > 0) && (

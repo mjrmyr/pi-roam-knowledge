@@ -1,7 +1,15 @@
-import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { syntaxTree } from "@codemirror/language";
-import type { Line, Range } from "@codemirror/state";
+import { EditorState, type Line, type Range, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
+
+import {
+	type NoteTargets,
+	noteMarkdown,
+	noteTargets,
+	resolveWikiLink,
+	stabilizeWikiLinks,
+	wikiTarget,
+} from "./wiki-links.ts";
 
 class MarkdownSymbol extends WidgetType {
 	readonly symbol: string;
@@ -18,6 +26,41 @@ class MarkdownSymbol extends WidgetType {
 	}
 }
 
+class WikiLinkLabel extends WidgetType {
+	readonly id: string;
+	readonly title: string;
+	readonly openNote: (id: string) => void;
+
+	constructor(id: string, title: string, openNote: (id: string) => void) {
+		super();
+		this.id = id;
+		this.title = title;
+		this.openNote = openNote;
+	}
+
+	eq(label: WikiLinkLabel) {
+		return label.id === this.id && label.title === this.title;
+	}
+
+	toDOM(view: EditorView) {
+		const link = view.dom.ownerDocument.createElement("button");
+		link.type = "button";
+		link.className = "cm-wiki-link";
+		link.textContent = this.title;
+		link.addEventListener("click", () => this.openNote(this.id));
+		return link;
+	}
+}
+
+export const setWikiTargets = StateEffect.define<NoteTargets>();
+const wikiTargets = StateField.define<NoteTargets>({
+	create: () => noteTargets([]),
+	update: (targets, transaction) => {
+		for (const effect of transaction.effects) if (effect.is(setWikiTargets)) return effect.value;
+		return targets;
+	},
+});
+
 const hidden = Decoration.replace({});
 const headingSizes = ["1.5em", "1.35em", "1.22em", "1.13em", "1.06em", "1em"];
 const headingClasses = headingSizes.map((_, index) => `pi-markdown-heading-${index + 1}`);
@@ -26,9 +69,11 @@ const bullet = Decoration.replace({ widget: new MarkdownSymbol("•") });
 const unchecked = Decoration.replace({ widget: new MarkdownSymbol("☐") });
 const checked = Decoration.replace({ widget: new MarkdownSymbol("☑") });
 
-function preview(view: EditorView): DecorationSet {
+function preview(view: EditorView, openNote: (id: string) => void) {
 	const { doc, selection } = view.state;
 	const decorations: Range<Decoration>[] = [];
+	const links: Range<Decoration>[] = [];
+	const targets = view.state.field(wikiTargets);
 	function onEditingLine(line: Line) {
 		return view.hasFocus && selection.ranges.some((range) => range.from <= line.to && range.to >= line.from);
 	}
@@ -41,6 +86,15 @@ function preview(view: EditorView): DecorationSet {
 			const headingLevel = /^(?:ATX|Setext)Heading([1-6])$/.exec(node.name);
 			const headingLine = headingLevel && headingLines[Number(headingLevel[1]) - 1];
 			if (headingLine) decorations.push(headingLine.range(line.from));
+			if (node.name === "WikiLink") {
+				const note = resolveWikiLink(wikiTarget(doc.sliceString(node.from, node.to)), targets);
+				if (note) {
+					const label = Decoration.replace({ widget: new WikiLinkLabel(note.id, note.title, openNote) });
+					links.push(label.range(node.from, node.to));
+					decorations.push(label.range(node.from, node.to));
+				}
+				return false;
+			}
 			if (node.to > line.to || onEditingLine(line)) return;
 			switch (node.name) {
 				case "HeaderMark":
@@ -73,40 +127,70 @@ function preview(view: EditorView): DecorationSet {
 			}
 		},
 	});
-	return Decoration.set(decorations, true);
+	return { decorations: Decoration.set(decorations, true), links: Decoration.set(links, true) };
 }
 
-export const liveMarkdown = [
-	markdown({ base: markdownLanguage }),
-	ViewPlugin.fromClass(
+export function liveMarkdown(targets: NoteTargets, openNote: (id: string) => void) {
+	const markdownPreview = ViewPlugin.fromClass(
 		class {
-			decorations: DecorationSet;
+			preview: { decorations: DecorationSet; links: DecorationSet };
 
 			constructor(view: EditorView) {
-				this.decorations = preview(view);
+				this.preview = preview(view, openNote);
 			}
 
 			update(update: ViewUpdate) {
 				if (
+					update.startState.field(wikiTargets) !== update.state.field(wikiTargets) ||
 					update.docChanged ||
 					update.selectionSet ||
 					update.focusChanged ||
 					update.viewportChanged ||
 					syntaxTree(update.startState) !== syntaxTree(update.state)
 				) {
-					this.decorations = preview(update.view);
+					this.preview = preview(update.view, openNote);
 				}
 			}
 		},
-		{ decorations: (plugin) => plugin.decorations },
-	),
-	EditorView.theme({
-		".cm-content": { caretColor: "var(--semantic-color-text-primary)", cursor: "text" },
-		...Object.fromEntries(
-			headingClasses.map((className, index) => [
-				`.cm-line.${className}`,
-				{ fontSize: headingSizes[index], fontWeight: "bold" },
-			]),
-		),
-	}),
-];
+		{ decorations: (plugin) => plugin.preview.decorations },
+	);
+	return [
+		noteMarkdown,
+		EditorState.transactionFilter.of((transaction) => {
+			if (!transaction.docChanged || !transaction.isUserEvent("input")) return transaction;
+			const edited: { from: number; to: number }[] = [];
+			const doc = transaction.newDoc;
+			transaction.changes.iterChangedRanges((_oldFrom, _oldTo, from, to) => {
+				if (doc.sliceString(doc.lineAt(from).from, doc.lineAt(to).to).includes("[[")) edited.push({ from, to });
+			});
+			if (edited.length === 0) return transaction;
+			const targets = transaction.startState.field(wikiTargets);
+			const changes = stabilizeWikiLinks(doc.toString(), targets, (link) =>
+				edited.some(({ from, to }) => link.from < to && from < link.to),
+			);
+			return changes.length ? [transaction, { changes, sequential: true }] : transaction;
+		}),
+		wikiTargets.init(() => targets),
+		markdownPreview,
+		EditorView.atomicRanges.of((view) => view.plugin(markdownPreview)?.preview.links ?? Decoration.none),
+		EditorView.theme({
+			".cm-wiki-link": {
+				background: "none",
+				border: "none",
+				padding: "0",
+				font: "inherit",
+				color: "var(--semantic-color-text-primary)",
+				textDecoration: "underline",
+				textUnderlineOffset: "0.15em",
+				cursor: "pointer",
+			},
+			".cm-content": { caretColor: "var(--semantic-color-text-primary)", cursor: "text" },
+			...Object.fromEntries(
+				headingClasses.map((className, index) => [
+					`.cm-line.${className}`,
+					{ fontSize: headingSizes[index], fontWeight: "bold" },
+				]),
+			),
+		}),
+	];
+}
