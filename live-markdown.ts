@@ -19,8 +19,9 @@ class MarkdownSymbol extends WidgetType {
 }
 
 const hidden = Decoration.replace({});
-const heading = Decoration.line({ class: "pi-markdown-heading" });
-const headingLarge = Decoration.line({ class: "pi-markdown-heading pi-markdown-heading-large" });
+const headingSizes = ["1.5em", "1.35em", "1.22em", "1.13em", "1.06em", "1em"];
+const headingClasses = headingSizes.map((_, index) => `pi-markdown-heading-${index + 1}`);
+const headingLines = headingClasses.map((className) => Decoration.line({ class: className }));
 const bullet = Decoration.replace({ widget: new MarkdownSymbol("•") });
 const unchecked = Decoration.replace({ widget: new MarkdownSymbol("☐") });
 const checked = Decoration.replace({ widget: new MarkdownSymbol("☑") });
@@ -37,10 +38,9 @@ function preview(view: EditorView): DecorationSet {
 		to,
 		enter(node) {
 			const line = doc.lineAt(node.from);
-			if (/^(ATX|Setext)Heading[1-6]$/.test(node.name) && !onEditingLine(line)) {
-				const style = /Heading[12]$/.test(node.name) ? headingLarge : heading;
-				decorations.push(style.range(line.from));
-			}
+			const headingLevel = /^(?:ATX|Setext)Heading([1-6])$/.exec(node.name);
+			const headingLine = headingLevel && headingLines[Number(headingLevel[1]) - 1];
+			if (headingLine) decorations.push(headingLine.range(line.from));
 			if (node.to > line.to || onEditingLine(line)) return;
 			switch (node.name) {
 				case "HeaderMark":
@@ -102,7 +102,11 @@ export const liveMarkdown = [
 	),
 	EditorView.theme({
 		".cm-content": { caretColor: "var(--semantic-color-text-primary)", cursor: "text" },
-		".cm-line.pi-markdown-heading": { fontSize: "1.1em", fontWeight: "bold" },
-		".cm-line.pi-markdown-heading-large": { fontSize: "1.25em" },
+		...Object.fromEntries(
+			headingClasses.map((className, index) => [
+				`.cm-line.${className}`,
+				{ fontSize: headingSizes[index], fontWeight: "bold" },
+			]),
+		),
 	}),
 ];
