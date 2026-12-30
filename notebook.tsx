@@ -14,6 +14,7 @@ import {
 	AddIcon,
 	ArrowBackIcon,
 	ChevronRightIcon,
+	type CollabText,
 	ErrorLine,
 	TextEditor,
 	useAction,
@@ -49,34 +50,39 @@ import { indexNotes } from "./notes.ts";
 
 const empty = [] as const;
 const documents = { kind: DocumentKind, from: "here" } as const;
-function Document({
+type NoteDocument = { text: CollabText; markdown: string; error: string | undefined };
+
+function WatchNote({
 	session,
 	id,
-	active,
-	update,
+	report,
 }: {
 	session: SessionId;
 	id: DocumentId;
-	active: boolean;
-	update: (id: string, text: string) => void;
+	report: (id: DocumentId, document: NoteDocument) => void;
 }) {
 	const hold = useThing(DocumentKind, session, id, empty);
 	const held = hold.kind === "ready" ? hold.held : undefined;
 	const text = useCollabText(DocumentText, held?.can.read, held?.can.write);
-	const errorText = useErrorText();
-	const live = text.kind === "open" ? text.session : undefined;
+	const error = hold.kind === "failed" ? hold.error : undefined;
+
 	useEffect(() => {
-		if (!live) return;
+		const live = text.kind === "open" ? text.session : undefined;
 		function refresh() {
-			if (live) update(id, live.text.toString());
+			report(id, { text, markdown: live?.text.toString() ?? "", error });
 		}
 		refresh();
-		return live.follow(refresh);
-	}, [id, live, update]);
-	if (!active) return null;
-	if (text.kind === "failed") return <ErrorLine text={errorText(text.error)} />;
-	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
-	if (text.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
+		return live?.follow(refresh);
+	}, [id, text, error, report]);
+	return null;
+}
+
+function NoteEditor({ document }: { document: NoteDocument | undefined }) {
+	const errorText = useErrorText();
+	const text = document?.text;
+	if (text?.kind === "failed") return <ErrorLine text={errorText(text.error)} />;
+	if (document?.error) return <ErrorLine text={document.error} />;
+	if (text?.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
 	return <TextEditor className={styles.editor} label="Note" language="markdown" text={text} />;
 }
 
@@ -132,7 +138,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 	const held = workspace.kind === "ready" ? workspace.held : undefined;
 	const action = useAction(held);
 	const make = held?.can.make;
-	const [texts, setTexts] = useState<Record<string, string>>({});
+	const [noteDocuments, setNoteDocuments] = useState<Record<string, NoteDocument>>({});
 	const [main, setMain] = useState<Main>(list);
 	const [layout, setLayout] = useState(() => ({
 		tree: phoneWidth() ? paneTree([paneIds.main]) : openPane(paneTree([paneIds.main]), paneIds.chat, paneIds.main),
@@ -144,13 +150,20 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 	const [railExpanded, expandRail] = useState(true);
 	const [query, search] = useState("");
 	const searchField = useRef<HTMLInputElement>(null);
-	const update = useCallback(
-		(id: string, text: string) =>
-			setTexts((current) => (current[id] === text ? current : { ...current, [id]: text })),
-		[],
-	);
+	const reportDocument = useCallback((id: DocumentId, document: NoteDocument) => {
+		setNoteDocuments((current) => {
+			const previous = current[id];
+			return previous?.text === document.text &&
+				previous.markdown === document.markdown &&
+				previous.error === document.error
+				? current
+				: { ...current, [id]: document };
+		});
+	}, []);
 	const rows = sources.flatMap((from) => (snapshots[from]?.rows ?? []).map((row) => ({ ...row, session: from })));
-	const notes = indexNotes(rows.map((row) => ({ id: row.id, title: row.title, text: texts[row.id] ?? "" })));
+	const notes = indexNotes(
+		rows.map((row) => ({ id: row.id, title: row.title, text: noteDocuments[row.id]?.markdown ?? "" })),
+	);
 	const loaded = sources.every((from) => snapshots[from] !== undefined);
 	const view = main.kind === "draft" ? main.from : main;
 	const active = notes.find((note) => view.kind === "note" && note.id === view.id);
@@ -282,7 +295,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 						</Button>
 					</div>
 					<Heading level={2}>{active.title}</Heading>
-					<Document session={activeRow.session} id={activeRow.id} active update={update} />
+					<NoteEditor document={noteDocuments[activeRow.id]} />
 					{(outgoing.length > 0 || incoming.length > 0) && (
 						<ProgressiveDisclosure.Root className={styles.links}>
 							<ProgressiveDisclosure.Trigger
@@ -337,11 +350,6 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					)}
 				</article>
 			)}
-			{rows
-				.filter((row) => main.kind !== "note" || row.id !== active?.id)
-				.map((row) => (
-					<Document key={row.id} session={row.session} id={row.id} active={false} update={update} />
-				))}
 			{main.kind === "note" && !active && <Text render={<p />}>{loaded ? "Opening note…" : "Loading notes…"}</Text>}
 			{main.kind === "draft" && (
 				<form
@@ -430,10 +438,9 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			{sources.map((from) => (
 				<DocumentsFrom key={from} session={from} report={report} />
 			))}
-			{!openPanes.includes(paneIds.main) &&
-				rows.map((row) => (
-					<Document key={row.id} session={row.session} id={row.id} active={false} update={update} />
-				))}
+			{rows.map((row) => (
+				<WatchNote key={row.id} session={row.session} id={row.id} report={reportDocument} />
+			))}
 			<div className={styles.body}>
 				<Rail
 					narrow={narrow}
