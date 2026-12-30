@@ -114,8 +114,19 @@
 	overflow-wrap: anywhere;
 }
 .editor {
+	position: relative;
 	flex: 1;
 	min-height: 0;
+}
+.emptyEditorHint {
+	position: absolute;
+	inset-block-start: 4px;
+	inset-inline-start: 6px;
+	pointer-events: none;
+	color: var(--semantic-color-text-secondary);
+	font-family: var(--semantic-typography-code-primary-font-family);
+	font-size: var(--semantic-typography-code-primary-font-size);
+	line-height: var(--semantic-typography-code-primary-line-height);
 }
 .noteArticle [data-text-editor] :is([class~="cm-line"], [class~="cm-content"]) {
 	/* biome-ignore lint/complexity/noImportantStyles: CodeMirror injects its own unlayered line padding. */

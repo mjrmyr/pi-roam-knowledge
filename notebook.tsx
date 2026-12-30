@@ -78,7 +78,16 @@ function NoteEditor({ document }: { document: NoteDocument | undefined }) {
 	if (text?.kind === "failed") return <ErrorLine text={errorText(text.error)} />;
 	if (document?.error) return <ErrorLine text={document.error} />;
 	if (text?.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
-	return <TextEditor className={styles.editor} label="Note" language="markdown" text={text} />;
+	return (
+		<div className={styles.editor}>
+			<TextEditor label="Note body" language="markdown" text={text} />
+			{text.writable && document?.markdown === "" && (
+				<span className={styles.emptyEditorHint} aria-hidden="true">
+					Write your note…
+				</span>
+			)}
+		</div>
+	);
 }
 
 type Browse = { kind: "list" } | { kind: "note"; id: string };
