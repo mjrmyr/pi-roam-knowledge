@@ -259,7 +259,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 				</section>
 			)}
 			{main.kind === "note" && active && activeRow && (
-				<article className={styles.noteArticle}>
+				<article key={activeRow.id} className={styles.noteArticle}>
 					<div className={styles.noteActions}>
 						<Button
 							className={styles.action}
@@ -282,9 +282,9 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 						</Button>
 					</div>
 					<Heading level={2}>{active.title}</Heading>
-					<Document key={activeRow.id} session={activeRow.session} id={activeRow.id} active update={update} />
+					<Document session={activeRow.session} id={activeRow.id} active update={update} />
 					{(outgoing.length > 0 || incoming.length > 0) && (
-						<ProgressiveDisclosure.Root key={active.id} className={styles.links}>
+						<ProgressiveDisclosure.Root className={styles.links}>
 							<ProgressiveDisclosure.Trigger
 								render={
 									<Button
