@@ -1,0 +1,174 @@
+import { Button, IconButton } from "@earendil-works/elanor-react";
+import { PI_WORKSPACE, type Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	AddIcon,
+	CheckIcon,
+	ExpandMoreIcon,
+	type Held,
+	homePath,
+	Menu,
+	MenuBookIcon,
+	useLinkHref,
+	useLinks,
+	useRolePlaces,
+	useWorkspace,
+} from "@earendil-works/pi-roam/v1/web";
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
+import styles from "./collection.module.css";
+import { knowledgeApp, notebookView } from "./plugin.ts";
+
+export const notebookInfo = ["info"] as const;
+export const notebookDestination = { kind: "app", app: knowledgeApp } as const;
+export const notebookOverviewPiece = "notebooks";
+const notebookOverview = homePath([notebookOverviewPiece], knowledgeApp);
+const allPlaces = {};
+
+type WorkspaceInfo = Held<typeof Workspace, typeof notebookInfo>["data"]["info"];
+export type NotebookEntry = { workspace: WorkspaceId; name: string };
+export const NotebookPicker = createContext<{
+	entries: readonly NotebookEntry[];
+	loading: boolean;
+	create: (() => void) | undefined;
+}>({ entries: [], loading: false, create: undefined });
+
+type InspectedPlace = { kind: "notebook"; entry: NotebookEntry } | { kind: "other" } | { kind: "unknown" };
+
+export function opensInKnowledge(opensWith: WorkspaceInfo["opensWith"]) {
+	return opensWith?.kind === "app" && opensWith.app === knowledgeApp;
+}
+
+export function isNotebook(info: Pick<WorkspaceInfo, "present" | "kind" | "opensWith">) {
+	return (
+		info.present &&
+		info.kind === SessionWorkspace.name &&
+		(opensInKnowledge(info.opensWith) || (info.opensWith?.kind === "view" && info.opensWith.view === notebookView))
+	);
+}
+
+export function useNotebookDirectory() {
+	const places = useRolePlaces(PI_WORKSPACE, allPlaces);
+	const [inspected, setInspected] = useState<ReadonlyMap<WorkspaceId, InspectedPlace>>(new Map());
+	const report = useCallback((workspace: WorkspaceId, result: InspectedPlace | undefined) => {
+		setInspected((previous) => {
+			if (previous.get(workspace) === result) return previous;
+			const next = new Map(previous);
+			if (result) next.set(workspace, result);
+			else next.delete(workspace);
+			return next;
+		});
+	}, []);
+	const candidates =
+		places.kind === "ready" ? places.rows.filter((place) => place.kind === SessionWorkspace.name) : [];
+	const entries: NotebookEntry[] = [];
+	let loading = places.kind === "loading";
+	let incomplete = places.kind === "failed" || places.kind === "unavailable";
+	for (const { workspace } of candidates) {
+		const result = inspected.get(workspace);
+		if (!result) loading = true;
+		else if (result.kind === "unknown") incomplete = true;
+		else if (result.kind === "notebook") entries.push(result.entry);
+	}
+	entries.sort((first, second) => first.name.localeCompare(second.name));
+	return {
+		entries,
+		loading,
+		incomplete,
+		watchers: candidates.map(({ workspace }) => (
+			<InspectPlace key={workspace} workspace={workspace} report={report} />
+		)),
+	};
+}
+
+function InspectPlace({
+	workspace,
+	report,
+}: {
+	workspace: WorkspaceId;
+	report: (workspace: WorkspaceId, result: InspectedPlace | undefined) => void;
+}) {
+	const hold = useWorkspace(workspace, notebookInfo);
+	const info = hold.kind === "ready" ? hold.held.data.info : undefined;
+	const kind = hold.kind;
+	useLayoutEffect(() => {
+		if (info && isNotebook(info)) report(workspace, { kind: "notebook", entry: { workspace, name: info.name } });
+		else if (kind === "failed") report(workspace, { kind: "unknown" });
+		else if (kind !== "loading") report(workspace, { kind: "other" });
+		else report(workspace, undefined);
+	}, [info, kind, report, workspace]);
+	useLayoutEffect(() => () => report(workspace, undefined), [report, workspace]);
+	return null;
+}
+
+export function NotebookSwitcher({
+	current,
+	compact,
+	closeDrawer,
+}: {
+	current: NotebookEntry;
+	compact: boolean;
+	closeDrawer: () => void;
+}) {
+	const { entries, loading, create } = useContext(NotebookPicker);
+	const links = useLinks();
+	const href = useLinkHref();
+	const label = `Switch notebook: ${current.name}`;
+	return (
+		<Menu.Root>
+			<Menu.Trigger
+				render={
+					compact ? (
+						<IconButton hierarchy="tertiary" aria-label={label} title={label}>
+							<MenuBookIcon aria-hidden="true" />
+						</IconButton>
+					) : (
+						<Button
+							className={styles.switcher}
+							hierarchy="tertiary"
+							aria-label={label}
+							title={current.name}
+							iconStart={<MenuBookIcon aria-hidden="true" />}
+							iconEnd={<ExpandMoreIcon aria-hidden="true" />}
+						>
+							<span className={styles.currentName}>{current.name}</span>
+						</Button>
+					)
+				}
+			/>
+			<Menu.Portal>
+				<Menu.Positioner side={compact ? "right" : "bottom"} align="start" sideOffset={4}>
+					<Menu.Popup className={styles.switcherMenu}>
+						<div className={styles.switcherList}>
+							{entries.map((entry) => (
+								<Menu.LinkItem
+									key={entry.workspace}
+									href={links.href({ kind: "workspace", workspace: entry.workspace }, notebookDestination)}
+									aria-current={entry.workspace === current.workspace ? "page" : undefined}
+									icon={entry.workspace === current.workspace ? <CheckIcon /> : <MenuBookIcon />}
+								>
+									{entry.name}
+								</Menu.LinkItem>
+							))}
+							{loading && <div className={styles.menuStatus}>Loading notebooks…</div>}
+						</div>
+						{(entries.length > 0 || loading) && <Menu.Separator />}
+						<Menu.LinkItem href={href(notebookOverview)} icon={<MenuBookIcon />}>
+							All notebooks
+						</Menu.LinkItem>
+						{create && (
+							<Menu.Item
+								icon={<AddIcon />}
+								onClick={() => {
+									closeDrawer();
+									create();
+								}}
+							>
+								New notebook
+							</Menu.Item>
+						)}
+					</Menu.Popup>
+				</Menu.Positioner>
+			</Menu.Portal>
+		</Menu.Root>
+	);
+}

@@ -8,7 +8,6 @@ import {
 	ForumIcon,
 	homePath,
 	Menu,
-	MenuBookIcon,
 	PersonAddIcon,
 	PiMark,
 	SearchIcon,
@@ -17,7 +16,7 @@ import {
 import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
 import { useMemo } from "react";
 import styles from "./notebook.module.css";
-import { knowledgeApp } from "./plugin.ts";
+import { type NotebookEntry, NotebookSwitcher } from "./notebook-directory.tsx";
 export type ExtraPane = "graph" | "chat";
 
 function PhoneDock({ open, toggle, shared }: { open: boolean; toggle: () => void; shared: boolean }) {
@@ -44,6 +43,8 @@ export function Rail({
 	narrow,
 	expanded,
 	toggle,
+	notebook,
+	closeDrawer,
 	newNote,
 	search,
 	browse,
@@ -54,6 +55,8 @@ export function Rail({
 	narrow: boolean;
 	expanded: boolean;
 	toggle: () => void;
+	notebook: NotebookEntry;
+	closeDrawer: () => void;
 	newNote: () => void;
 	search: () => void;
 	browse: () => void;
@@ -85,6 +88,7 @@ export function Rail({
 			{expanded ? (
 				<Sidebar.Content>
 					<div className={styles.railActions}>
+						<NotebookSwitcher current={notebook} compact={false} closeDrawer={closeDrawer} />
 						<Button
 							className={`${styles.action} ${styles.railAction}`}
 							hierarchy="tertiary"
@@ -92,7 +96,7 @@ export function Rail({
 							disabled={!canCreate}
 							onClick={newNote}
 						>
-							New
+							New note
 						</Button>
 						<Button
 							className={`${styles.action} ${styles.railAction}`}
@@ -102,14 +106,6 @@ export function Rail({
 						>
 							Search
 						</Button>
-						<ButtonLink
-							className={`${styles.action} ${styles.railAction}`}
-							hierarchy="tertiary"
-							iconStart={<MenuBookIcon />}
-							href={href(homePath([], knowledgeApp))}
-						>
-							Notebooks
-						</ButtonLink>
 						{shareNotebook && (
 							<Button
 								className={`${styles.action} ${styles.railAction}`}
@@ -120,38 +116,35 @@ export function Rail({
 								Share notebook
 							</Button>
 						)}
-						{narrow && (
-							<>
-								<Button
-									className={`${styles.action} ${styles.railAction}`}
-									hierarchy="tertiary"
-									iconStart={<DraftIcon />}
-									onClick={browse}
-								>
-									Notes
-								</Button>
-								<Button
-									className={`${styles.action} ${styles.railAction}`}
-									hierarchy="tertiary"
-									iconStart={<AppsIcon />}
-									onClick={() => openExtra("graph")}
-								>
-									Graph
-								</Button>
-								<Button
-									className={`${styles.action} ${styles.railAction}`}
-									hierarchy="tertiary"
-									iconStart={<ForumIcon />}
-									onClick={() => openExtra("chat")}
-								>
-									Chat
-								</Button>
-							</>
-						)}
+						<Button
+							className={`${styles.action} ${styles.railAction}`}
+							hierarchy="tertiary"
+							iconStart={<DraftIcon />}
+							onClick={browse}
+						>
+							Notes
+						</Button>
+						<Button
+							className={`${styles.action} ${styles.railAction}`}
+							hierarchy="tertiary"
+							iconStart={<AppsIcon />}
+							onClick={() => openExtra("graph")}
+						>
+							Graph
+						</Button>
+						<Button
+							className={`${styles.action} ${styles.railAction}`}
+							hierarchy="tertiary"
+							iconStart={<ForumIcon />}
+							onClick={() => openExtra("chat")}
+						>
+							Chat
+						</Button>
 					</div>
 				</Sidebar.Content>
 			) : (
 				<div className={styles.compactActions}>
+					<NotebookSwitcher current={notebook} compact closeDrawer={closeDrawer} />
 					<IconButton
 						className={styles.action}
 						hierarchy="tertiary"
@@ -171,14 +164,6 @@ export function Rail({
 					>
 						<SearchIcon />
 					</IconButton>
-					<ButtonLink
-						className={styles.action}
-						hierarchy="tertiary"
-						aria-label="Notebooks"
-						title="Notebooks"
-						iconStart={<MenuBookIcon />}
-						href={href(homePath([], knowledgeApp))}
-					/>
 					{shareNotebook && (
 						<IconButton
 							className={styles.action}

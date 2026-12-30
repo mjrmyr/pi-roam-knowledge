@@ -22,6 +22,55 @@
 }
 .create {
 	display: grid;
-	justify-items: start;
 	gap: 8px;
+}
+.overviewHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	inline-size: 100%;
+}
+.overviewHeader h2 {
+	margin: 0;
+}
+.createActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.switcher {
+	justify-content: flex-start;
+	max-inline-size: 100%;
+	min-inline-size: 0;
+	gap: 8px;
+	font-weight: 600;
+	margin-block-end: 4px;
+}
+.currentName {
+	flex: 1;
+	min-inline-size: 0;
+	text-align: start;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.switcherMenu {
+	display: flex;
+	flex-direction: column;
+	max-block-size: min(var(--available-height, 50dvh), 26rem);
+	max-inline-size: min(calc(100vw - 24px), 20rem);
+}
+.switcherList {
+	min-block-size: 0;
+	overflow: auto;
+}
+.switcherList :where(a) {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.menuStatus {
+	padding: 6px 12px;
+	color: var(--semantic-color-text-secondary);
 }

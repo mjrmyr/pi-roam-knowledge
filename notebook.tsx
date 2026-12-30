@@ -153,7 +153,7 @@ type Draft = { kind: "draft"; from: Browse; title: string; source?: { id: string
 type Main = Browse | Draft;
 const list: Browse = { kind: "list" };
 
-export function Notebook({ session, canShare }: { session: SessionId; canShare: boolean }) {
+export function Notebook({ session, name, canShare }: { session: SessionId; name: string; canShare: boolean }) {
 	const shareSheet = useSheet();
 	useHeld(SessionPresence, { session }, empty);
 	const listing = useThings(session, documents);
@@ -481,6 +481,8 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 					narrow={narrow}
 					expanded={narrow ? railOpen : railExpanded}
 					toggle={narrow ? toggleDrawer : () => expandRail(!railExpanded)}
+					notebook={{ workspace: session, name }}
+					closeDrawer={() => showRail(false)}
 					newNote={() => begin()}
 					search={focusSearch}
 					browse={() => openMain(list)}

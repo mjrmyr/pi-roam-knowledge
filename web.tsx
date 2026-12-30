@@ -13,7 +13,8 @@ import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/p
 import { ComposerFooterView } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useLayoutEffect } from "react";
 import { ComposerFooterWithoutLocationInKnowledge } from "./chat.tsx";
-import { Collection, NotebookPage, notebookInfo } from "./collection.tsx";
+import { Collection, collectionRoute, NotebookPage } from "./collection.tsx";
+import { notebookInfo } from "./notebook-directory.tsx";
 import { knowledgeApp, knowledgePlugin, notebookView } from "./plugin.ts";
 
 const messages = knowledgePlugin.messages({ en: { app: "Knowledge" }, de: { app: "Wissen" } });
@@ -73,5 +74,6 @@ export default defineFacet((_host, self) => {
 		title: messages.message("app"),
 		icon: DraftIcon,
 		component: Collection,
+		route: collectionRoute,
 	});
 });
