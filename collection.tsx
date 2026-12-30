@@ -1,11 +1,11 @@
-import { ButtonLink, Heading, Text } from "@earendil-works/elanor-react";
+import { Button, ButtonLink, Heading, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, sessionOf, type Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { A2A_SWITCHES, MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import {
+	AddIcon,
 	type AppProps,
 	ErrorLine,
 	type Held,
-	MenuBookIcon,
 	NotAvailable,
 	type RouteShape,
 	useAction,
@@ -15,6 +15,15 @@ import {
 	useWorkspace,
 	type WorkspaceViewProps,
 } from "@earendil-works/pi-roam/v1/web";
+import {
+	applyPaneEdit,
+	closePanes,
+	type PaneId,
+	PaneLayout,
+	type PaneNode,
+	panesOf,
+	paneTree,
+} from "@earendil-works/pi-roam/v1/web/layout";
 import { useEffect, useRef, useState } from "react";
 import styles from "./collection.module.css";
 import { CreateButton } from "./create-button.tsx";
@@ -31,7 +40,9 @@ import {
 	opensInKnowledge,
 	useNotebookDirectory,
 } from "./notebook-directory.tsx";
+import { NotebookGlyph } from "./notebook-glyph.tsx";
 
+const notebooksPane = "notebooks" as PaneId;
 const notebookNetwork = { kind: MessagesKind, from: "here" } as const;
 
 type KnowledgeRoute = "start" | "overview";
@@ -108,6 +119,7 @@ function NotebookIndex({
 }) {
 	const links = useLinks();
 	const [arrived, setArrived] = useState(!entry);
+	const [tree, setTree] = useState<PaneNode>(() => paneTree([notebooksPane]));
 	const onlyNotebook = !directory.incomplete && directory.entries.length === 1 ? directory.entries[0] : undefined;
 	useEffect(() => {
 		if (arrived || directory.loading) return;
@@ -120,43 +132,67 @@ function NotebookIndex({
 				<Text>{directory.loading ? "Loading notebooks…" : "Opening notebook…"}</Text>
 			</main>
 		);
+	const content = (
+		<main className={styles.overviewWork}>
+			<div className={styles.start}>
+				<header className={styles.overviewHeader}>
+					<Heading level={2}>All notebooks</Heading>
+					{create && <CreateButton label="New notebook" disabled={false} onClick={create} />}
+				</header>
+				{directory.loading && <Text>Loading notebooks…</Text>}
+				{directory.incomplete && <ErrorLine text="Some notebooks could not be loaded." />}
+				{!directory.loading && !directory.incomplete && directory.entries.length === 0 && (
+					<Text>{create ? "Create your first notebook to start writing." : "No notebooks yet."}</Text>
+				)}
+				{directory.entries.length > 0 && (
+					<ul className={styles.notebooks}>
+						{directory.entries.map((entry) => (
+							<li key={entry.workspace}>
+								<ButtonLink
+									className={styles.notebook}
+									hierarchy="tertiary"
+									href={links.href({ kind: "workspace", workspace: entry.workspace }, notebookDestination)}
+								>
+									<NotebookGlyph name="notebook" />
+									{entry.name}
+								</ButtonLink>
+							</li>
+						))}
+					</ul>
+				)}
+			</div>
+		</main>
+	);
+	const open = panesOf(tree).length > 0;
 	return (
 		<div className={notebookStyles.book}>
 			<div className={notebookStyles.body}>
 				<Rail {...rail} notebook={null} />
-				<main className={styles.overviewWork}>
-					<div className={styles.start}>
-						<Text className={styles.overviewLabel}>Knowledge</Text>
-						<header className={styles.overviewHeader}>
-							<Heading level={2}>All notebooks</Heading>
-							{create && <CreateButton label="New notebook" disabled={false} onClick={create} />}
-						</header>
-						{directory.loading && <Text>Loading notebooks…</Text>}
-						{directory.incomplete && <ErrorLine text="Some notebooks could not be loaded." />}
-						{!directory.loading && !directory.incomplete && directory.entries.length === 0 && (
-							<Text>{create ? "Create your first notebook to start writing." : "No notebooks yet."}</Text>
-						)}
-						{directory.entries.length > 0 && (
-							<ul className={styles.notebooks}>
-								{directory.entries.map((entry) => (
-									<li key={entry.workspace}>
-										<ButtonLink
-											className={styles.notebook}
-											hierarchy="tertiary"
-											iconStart={<MenuBookIcon />}
-											href={links.href(
-												{ kind: "workspace", workspace: entry.workspace },
-												notebookDestination,
-											)}
-										>
-											{entry.name}
-										</ButtonLink>
-									</li>
-								))}
-							</ul>
-						)}
-					</div>
-				</main>
+				<div className={`${notebookStyles.work} ${styles.overviewPanes}`}>
+					{!open ? (
+						<div className={styles.reopenPane}>
+							<Button
+								className={styles.createButton}
+								hierarchy="tertiary"
+								iconStart={<AddIcon />}
+								onClick={() => setTree(paneTree([notebooksPane]))}
+							>
+								Open Notebooks pane
+							</Button>
+						</div>
+					) : rail.narrow ? (
+						<div className={notebookStyles.phonePane}>{content}</div>
+					) : (
+						<PaneLayout
+							panes={[{ pane: notebooksPane, title: "Notebooks", closable: true, content }]}
+							tree={tree}
+							focused={notebooksPane}
+							onChange={(edit) => setTree((current) => applyPaneEdit(current, edit))}
+							onFocus={() => {}}
+							onClose={(closed) => setTree((current) => closePanes(current, closed, notebooksPane).tree)}
+						/>
+					)}
+				</div>
 			</div>
 		</div>
 	);
