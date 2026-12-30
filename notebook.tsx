@@ -1,13 +1,4 @@
-import {
-	Button,
-	Field,
-	Heading,
-	Input,
-	ProgressiveDisclosure,
-	Search,
-	Text,
-	TextArea,
-} from "@earendil-works/elanor-react";
+import { Button, Field, Heading, Input, ProgressiveDisclosure, Search, Text } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
@@ -91,7 +82,7 @@ function NoteEditor({ document }: { document: NoteDocument | undefined }) {
 }
 
 type Browse = { kind: "list" } | { kind: "note"; id: string };
-type Draft = { kind: "draft"; from: Browse; title: string; body: string; source?: { id: string; title: string } };
+type Draft = { kind: "draft"; from: Browse; title: string; source?: { id: string; title: string } };
 type Main = Browse | Draft;
 const list: Browse = { kind: "list" };
 
@@ -158,7 +149,7 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 		openMain({ kind: "note", id });
 	}
 	function begin(source?: Draft["source"]) {
-		openMain({ kind: "draft", from: source && view.kind === "note" ? view : list, title: "", body: "", source });
+		openMain({ kind: "draft", from: source && view.kind === "note" ? view : list, title: "", source });
 	}
 	function focusSearch() {
 		openMain(list);
@@ -189,9 +180,7 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 
 	function save(draft: Draft) {
 		if (!make || duplicate || !draft.title.trim() || action.pending) return;
-		const markdown = draft.source
-			? `Continues [[${draft.source.id}|${draft.source.title}]]\n\n${draft.body}`
-			: draft.body;
+		const markdown = draft.source ? `Continues [[${draft.source.id}|${draft.source.title}]]\n\n` : "";
 		void action.run(async (ctx) => {
 			const result = await make.makeThing(
 				{ kind: DocumentKind.name, name: draft.title.trim(), input: { markdown } },
@@ -346,10 +335,6 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 							onChange={(event) => setMain({ ...main, title: event.target.value })}
 							ref={focusTitle}
 						/>
-					</Field.Root>
-					<Field.Root className={`${styles.draftField} ${styles.draftBody}`}>
-						<Field.Label>Note body</Field.Label>
-						<TextArea value={main.body} onChange={(event) => setMain({ ...main, body: event.target.value })} />
 					</Field.Root>
 					{duplicate && <Text render={<p />}>That title is taken.</Text>}
 					<ErrorLine text={action.error} />
