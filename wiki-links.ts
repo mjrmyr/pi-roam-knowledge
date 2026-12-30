@@ -30,11 +30,24 @@ export function resolveWikiLink(target: string, notes: NoteTargets): NoteTitle |
 	return notes.byId.get(target) ?? notes.byTitle.get(titleKey(target)) ?? undefined;
 }
 
+export const deletedNoteLabel = "[Deleted note]";
+export const deletedNoteMarkdown = String.raw`\[Deleted note\]`;
+
 export const noteMarkdown = markdown({
 	base: markdownLanguage,
 	extensions: {
-		defineNodes: ["WikiLink"],
+		defineNodes: ["WikiLink", "DeletedNote"],
 		parseInline: [
+			{
+				name: "DeletedNote",
+				before: "Escape",
+				parse(context, next, start) {
+					if (next !== 92) return -1;
+					const end = start + deletedNoteMarkdown.length;
+					if (context.slice(start, end) !== deletedNoteMarkdown) return -1;
+					return context.addElement(context.elt("DeletedNote", start, end));
+				},
+			},
 			{
 				name: "WikiLink",
 				before: "Link",

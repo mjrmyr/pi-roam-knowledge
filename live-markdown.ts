@@ -3,6 +3,7 @@ import { EditorState, type Line, type Range, StateEffect, StateField } from "@co
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 
 import {
+	deletedNoteLabel,
 	type NoteTargets,
 	noteMarkdown,
 	noteTargets,
@@ -13,15 +14,18 @@ import {
 
 class MarkdownSymbol extends WidgetType {
 	readonly symbol: string;
+	readonly className: string;
 
-	constructor(symbol: string) {
+	constructor(symbol: string, className = "") {
 		super();
 		this.symbol = symbol;
+		this.className = className;
 	}
 
 	toDOM(view: EditorView) {
 		const span = view.dom.ownerDocument.createElement("span");
 		span.textContent = this.symbol;
+		span.className = this.className;
 		return span;
 	}
 }
@@ -62,6 +66,7 @@ const wikiTargets = StateField.define<NoteTargets>({
 });
 
 const hidden = Decoration.replace({});
+const deletedNote = Decoration.replace({ widget: new MarkdownSymbol(deletedNoteLabel, "cm-deleted-note") });
 const headingSizes = ["1.5em", "1.35em", "1.22em", "1.13em", "1.06em", "1em"];
 const headingClasses = headingSizes.map((_, index) => `pi-markdown-heading-${index + 1}`);
 const headingLines = headingClasses.map((className) => Decoration.line({ class: className }));
@@ -72,7 +77,7 @@ const checked = Decoration.replace({ widget: new MarkdownSymbol("☑") });
 function preview(view: EditorView, openNote: (id: string) => void) {
 	const { doc, selection } = view.state;
 	const decorations: Range<Decoration>[] = [];
-	const links: Range<Decoration>[] = [];
+	const atomic: Range<Decoration>[] = [];
 	const targets = view.state.field(wikiTargets);
 	function onEditingLine(line: Line) {
 		return view.hasFocus && selection.ranges.some((range) => range.from <= line.to && range.to >= line.from);
@@ -86,12 +91,19 @@ function preview(view: EditorView, openNote: (id: string) => void) {
 			const headingLevel = /^(?:ATX|Setext)Heading([1-6])$/.exec(node.name);
 			const headingLine = headingLevel && headingLines[Number(headingLevel[1]) - 1];
 			if (headingLine) decorations.push(headingLine.range(line.from));
+			if (node.name === "DeletedNote") {
+				const marker = deletedNote.range(node.from, node.to);
+				atomic.push(marker);
+				decorations.push(marker);
+				return false;
+			}
 			if (node.name === "WikiLink") {
 				const note = resolveWikiLink(wikiTarget(doc.sliceString(node.from, node.to)), targets);
 				if (note) {
 					const label = Decoration.replace({ widget: new WikiLinkLabel(note.id, note.title, openNote) });
-					links.push(label.range(node.from, node.to));
-					decorations.push(label.range(node.from, node.to));
+					const replaced = label.range(node.from, node.to);
+					atomic.push(replaced);
+					decorations.push(replaced);
 				}
 				return false;
 			}
@@ -127,13 +139,13 @@ function preview(view: EditorView, openNote: (id: string) => void) {
 			}
 		},
 	});
-	return { decorations: Decoration.set(decorations, true), links: Decoration.set(links, true) };
+	return { decorations: Decoration.set(decorations, true), atomic: Decoration.set(atomic, true) };
 }
 
 export function liveMarkdown(targets: NoteTargets, openNote: (id: string) => void) {
 	const markdownPreview = ViewPlugin.fromClass(
 		class {
-			preview: { decorations: DecorationSet; links: DecorationSet };
+			preview: { decorations: DecorationSet; atomic: DecorationSet };
 
 			constructor(view: EditorView) {
 				this.preview = preview(view, openNote);
@@ -172,8 +184,13 @@ export function liveMarkdown(targets: NoteTargets, openNote: (id: string) => voi
 		}),
 		wikiTargets.init(() => targets),
 		markdownPreview,
-		EditorView.atomicRanges.of((view) => view.plugin(markdownPreview)?.preview.links ?? Decoration.none),
+		EditorView.atomicRanges.of((view) => view.plugin(markdownPreview)?.preview.atomic ?? Decoration.none),
 		EditorView.theme({
+			".cm-deleted-note": {
+				color: "var(--semantic-color-text-secondary)",
+				fontSize: "0.95em",
+				whiteSpace: "nowrap",
+			},
 			".cm-wiki-link": {
 				background: "none",
 				border: "none",

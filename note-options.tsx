@@ -2,14 +2,17 @@ import { Field, IconButton, Input } from "@earendil-works/elanor-react";
 import type { Context } from "@earendil-works/pi-roam/v1";
 import { ConfirmSheet, DeleteIcon, EditIcon, Menu, MoreHorizIcon } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { DeleteNoteDialog } from "./delete-note-dialog.tsx";
 import styles from "./notebook.module.css";
 
 export function NoteOptions({
 	title,
+	backlinks,
 	renameNote,
 	deleteNote,
 }: {
 	title: string;
+	backlinks: readonly { id: string; title: string }[];
 	renameNote: ((name: string, context: Context) => Promise<void>) | undefined;
 	deleteNote: ((context: Context) => Promise<void>) | undefined;
 }) {
@@ -62,12 +65,11 @@ export function NoteOptions({
 				</ConfirmSheet>
 			)}
 			{open === "delete" && deleteNote && (
-				<ConfirmSheet
-					title={`Delete “${title}”?`}
-					text="This permanently deletes the note for everyone. It can’t be undone."
-					act="Delete note"
+				<DeleteNoteDialog
+					title={title}
+					backlinks={backlinks}
+					deleteNote={deleteNote}
 					onClose={() => setOpen(undefined)}
-					onConfirm={deleteNote}
 				/>
 			)}
 		</>
