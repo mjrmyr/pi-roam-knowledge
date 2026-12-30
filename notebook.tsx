@@ -1,9 +1,19 @@
-import { Button, Field, Heading, Input, Search, Text, TextArea } from "@earendil-works/elanor-react";
+import {
+	Button,
+	Field,
+	Heading,
+	Input,
+	ProgressiveDisclosure,
+	Search,
+	Text,
+	TextArea,
+} from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind, DocumentText } from "@earendil-works/pi-roam/v1/markdown-documents";
 import {
 	AddIcon,
 	ArrowBackIcon,
+	ChevronRightIcon,
 	ErrorLine,
 	TextEditor,
 	useAction,
@@ -273,40 +283,56 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 					<Heading level={2}>{active.title}</Heading>
 					<Document key={activeRow.id} session={activeRow.session} id={activeRow.id} active update={update} />
 					{(outgoing.length > 0 || incoming.length > 0) && (
-						<div className={styles.links}>
-							{outgoing.length > 0 && (
-								<div className={styles.linkGroup}>
-									<Heading level={3}>Links</Heading>
-									{outgoing.map((note) => (
-										<Button
-											className={styles.action}
-											hierarchy="tertiary"
-											density="compact"
-											key={note.id}
-											onClick={() => open(note.id)}
-										>
-											{note.title}
-										</Button>
-									))}
+						<ProgressiveDisclosure.Root key={active.id} className={styles.links}>
+							<ProgressiveDisclosure.Trigger
+								render={
+									<Button
+										className={`${styles.action} ${styles.linksToggle}`}
+										hierarchy="tertiary"
+										density="compact"
+										iconStart={<ChevronRightIcon className={styles.linksChevron} aria-hidden="true" />}
+									/>
+								}
+							>
+								Links ({outgoing.length}) · Backlinks ({incoming.length})
+							</ProgressiveDisclosure.Trigger>
+							<ProgressiveDisclosure.Panel>
+								<div className={styles.linkGroups}>
+									{outgoing.length > 0 && (
+										<div className={styles.linkGroup}>
+											<Heading level={3}>Links</Heading>
+											{outgoing.map((note) => (
+												<Button
+													className={styles.action}
+													hierarchy="tertiary"
+													density="compact"
+													key={note.id}
+													onClick={() => open(note.id)}
+												>
+													{note.title}
+												</Button>
+											))}
+										</div>
+									)}
+									{incoming.length > 0 && (
+										<div className={styles.linkGroup}>
+											<Heading level={3}>Backlinks</Heading>
+											{incoming.map((note) => (
+												<Button
+													className={styles.action}
+													hierarchy="tertiary"
+													density="compact"
+													key={note.id}
+													onClick={() => open(note.id)}
+												>
+													{note.title}
+												</Button>
+											))}
+										</div>
+									)}
 								</div>
-							)}
-							{incoming.length > 0 && (
-								<div className={styles.linkGroup}>
-									<Heading level={3}>Backlinks</Heading>
-									{incoming.map((note) => (
-										<Button
-											className={styles.action}
-											hierarchy="tertiary"
-											density="compact"
-											key={note.id}
-											onClick={() => open(note.id)}
-										>
-											{note.title}
-										</Button>
-									))}
-								</div>
-							)}
-						</div>
+							</ProgressiveDisclosure.Panel>
+						</ProgressiveDisclosure.Root>
 					)}
 				</article>
 			)}

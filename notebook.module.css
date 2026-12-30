@@ -122,13 +122,21 @@
 	padding-inline: 0 !important;
 }
 .links {
+	max-block-size: max(28%, 48px);
+	overflow: auto;
+	border-block-start: 1px solid var(--line);
+}
+.linksToggle {
+	padding-inline-start: 0;
+}
+.linksToggle[aria-expanded="true"] .linksChevron {
+	transform: rotate(90deg);
+}
+.linkGroups {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	padding-block: 10px;
-	max-height: 28%;
-	overflow: auto;
-	border-block-start: 1px solid var(--line);
+	padding-block-end: 10px;
 	color: var(--semantic-color-text-secondary);
 }
 .linkGroup {
@@ -272,6 +280,7 @@
 	.noteRow,
 	.noteActions button,
 	.linkGroup button,
+	.linksToggle,
 	.draftActions button,
 	.rail .homeMark {
 		min-height: 44px;
