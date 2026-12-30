@@ -176,7 +176,22 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 
 	function openMain(next: Main) {
 		setMain(next);
-		setLayout((current) => ({ tree: openPane(current.tree, paneIds.main), focus: paneIds.main }));
+		setLayout((current) => {
+			if (next.kind === "list") {
+				const notesOpened = openPane(current.tree, paneIds.main);
+				return closePanes(notesOpened, [paneIds.editor], paneIds.main);
+			}
+			if (groupOf(current.tree, paneIds.editor)) {
+				return { tree: activatePane(current.tree, paneIds.editor), focus: paneIds.editor };
+			}
+			const notesOpened = openPane(current.tree, paneIds.main);
+			const notesGroup = groupOf(notesOpened, paneIds.main);
+			const editorOpened = openPane(notesOpened, paneIds.editor);
+			const split = notesGroup
+				? splitPane(editorOpened, paneIds.editor, notesGroup.paneGroup, "right")
+				: editorOpened;
+			return { tree: activatePane(split, paneIds.main), focus: paneIds.editor };
+		});
 		if (narrow) showRail(false);
 	}
 	function open(id: string) {
@@ -186,7 +201,8 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		openMain({ kind: "draft", from: source && view.kind === "note" ? view : list, title: "", body: "", source });
 	}
 	function focusSearch() {
-		openMain(list);
+		if (narrow) openMain(list);
+		else setLayout((current) => ({ tree: openPane(current.tree, paneIds.main), focus: paneIds.main }));
 		requestAnimationFrame(() => searchField.current?.focus());
 	}
 	function openView(name: ViewName, group?: PaneGroupId) {
@@ -209,8 +225,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		});
 		if (narrow) showRail(false);
 	}
-	const mainTitle =
-		main.kind === "list" ? "Notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
+	const editorTitle = main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
 
 	function save(draft: Draft) {
 		if (!make || duplicate || !draft.title.trim() || action.pending) return;
@@ -227,50 +242,52 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		});
 	}
 
-	const mainContent = (
+	const notesContent = (
 		<main className={styles.primary}>
 			{sources.map((from) => snapshots[from]?.error && <ErrorLine key={from} text={snapshots[from]?.error} />)}
-			{main.kind === "list" && (
-				<section className={styles.list}>
-					<div className={styles.notesToolbar}>
-						{!narrow && <Heading level={2}>Notes</Heading>}
-						<div className={styles.notesActions}>
-							<Search
-								density={narrow ? "default" : "compact"}
-								rootClassName={styles.notesSearch}
-								aria-label="Search notes"
-								placeholder="Search notes"
-								ref={searchField}
-								value={query}
-								onChange={(event) => search(event.target.value)}
-							/>
-							<Button
-								hierarchy="tertiary"
-								className={`${styles.action} ${styles.newNote}`}
-								iconStart={<AddIcon />}
-								disabled={!make}
-								onClick={() => begin()}
-							>
-								New note
-							</Button>
-						</div>
+			<section className={styles.list}>
+				<div className={styles.notesToolbar}>
+					{!narrow && <Heading level={2}>Notes</Heading>}
+					<div className={styles.notesActions}>
+						<Search
+							density={narrow ? "default" : "compact"}
+							rootClassName={styles.notesSearch}
+							aria-label="Search notes"
+							placeholder="Search notes"
+							ref={searchField}
+							value={query}
+							onChange={(event) => search(event.target.value)}
+						/>
+						<Button
+							hierarchy="tertiary"
+							className={`${styles.action} ${styles.newNote}`}
+							iconStart={<AddIcon />}
+							disabled={!make}
+							onClick={() => begin()}
+						>
+							New note
+						</Button>
 					</div>
-					{!loaded && <Text render={<p />}>Loading notes…</Text>}
-					{notes.length === 0 && loaded && <Text render={<p />}>No notes yet. Create a note to start.</Text>}
-					{notes
-						.filter((note) => `${note.title} ${note.text}`.toLowerCase().includes(query.toLowerCase()))
-						.map((note) => (
-							<Button
-								hierarchy="tertiary"
-								className={`${styles.action} ${styles.noteRow}`}
-								key={note.id}
-								onClick={() => open(note.id)}
-							>
-								{note.title}
-							</Button>
-						))}
-				</section>
-			)}
+				</div>
+				{!loaded && <Text render={<p />}>Loading notes…</Text>}
+				{notes.length === 0 && loaded && <Text render={<p />}>No notes yet. Create a note to start.</Text>}
+				{notes
+					.filter((note) => `${note.title} ${note.text}`.toLowerCase().includes(query.toLowerCase()))
+					.map((note) => (
+						<Button
+							hierarchy="tertiary"
+							className={`${styles.action} ${styles.noteRow}`}
+							key={note.id}
+							onClick={() => open(note.id)}
+						>
+							{note.title}
+						</Button>
+					))}
+			</section>
+		</main>
+	);
+	const editorContent = (
+		<main className={styles.primary}>
 			{main.kind === "note" && active && activeRow && (
 				<article key={activeRow.id} className={styles.noteArticle}>
 					<div className={styles.noteActions}>
@@ -401,7 +418,8 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 	const views: ViewName[] = ["main", "graph", "chat"];
 	const available = views.filter((name) => !openPanes.includes(paneIds[name]));
 	const panes: Pane[] = [
-		{ pane: paneIds.main, title: mainTitle, closable: true, keepMounted: true, content: mainContent },
+		{ pane: paneIds.main, title: "Notes", closable: true, keepMounted: true, content: notesContent },
+		{ pane: paneIds.editor, title: editorTitle, closable: true, keepMounted: true, content: editorContent },
 		{
 			pane: paneIds.graph,
 			title: "Graph",
@@ -428,9 +446,9 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 			),
 		},
 	];
-	function add(name: ViewName, group?: PaneGroupId) {
-		if (name === "main") setMain(list);
-		openView(name, group);
+	function closeViews(closed: readonly PaneId[]) {
+		if (closed.includes(paneIds.editor)) setMain(list);
+		setLayout((current) => closePanes(current.tree, closed, current.focus));
 	}
 	const shownOnPhone = openPanes.find((pane) => pane === layout.focus) ?? openPanes[0];
 	return (
@@ -464,18 +482,18 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 							);
 						})
 					) : openPanes.length === 0 ? (
-						<AddPane views={available} onOpen={add} />
+						<AddPane views={available} onOpen={openView} />
 					) : (
 						<PaneLayout
 							panes={panes}
 							tree={layout.tree}
 							focused={layout.focus}
-							groupEnd={(group) => <AddPane views={available} onOpen={(name) => add(name, group)} />}
+							groupEnd={(group) => <AddPane views={available} onOpen={(name) => openView(name, group)} />}
 							onChange={(edit) =>
 								setLayout((current) => ({ ...current, tree: applyPaneEdit(current.tree, edit) }))
 							}
 							onFocus={(focus) => setLayout((current) => ({ tree: activatePane(current.tree, focus), focus }))}
-							onClose={(closed) => setLayout((current) => closePanes(current.tree, closed, current.focus))}
+							onClose={closeViews}
 						/>
 					)}
 				</div>
@@ -483,7 +501,7 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 		</div>
 	);
 }
-const paneIds = { main: "notes" as PaneId, graph: "graph" as PaneId, chat: "chat" as PaneId };
+const paneIds = { main: "notes" as PaneId, editor: "note" as PaneId, graph: "graph" as PaneId, chat: "chat" as PaneId };
 function phoneWidth() {
 	return window.matchMedia("(max-width: 48rem)").matches;
 }
