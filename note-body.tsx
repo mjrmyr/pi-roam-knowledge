@@ -1,11 +1,11 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { Annotation, type ChangeSpec, Compartment, EditorState, Transaction } from "@codemirror/state";
-import { drawSelection, EditorView, keymap } from "@codemirror/view";
+import { drawSelection, EditorView, keymap, placeholder } from "@codemirror/view";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type CollabText, ErrorLine, useErrorText, useTargetNames } from "@earendil-works/pi-roam/v1/web";
 import { tags } from "@lezer/highlight";
-import { Suspense, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { collaboratorCursors, setCollaboratorCursors } from "./collaborator-cursors.ts";
 import { insertDictation } from "./dictation.ts";
 import { liveMarkdown } from "./live-markdown.ts";
@@ -20,10 +20,12 @@ export function NoteBody({
 	text,
 	focusBody,
 	resendSelection,
+	renderHeader,
 }: {
 	text: OpenText;
 	focusBody: boolean;
 	resendSelection: () => void;
+	renderHeader: (dictation: ReactNode) => ReactNode;
 }) {
 	const { session, writable } = text;
 	const host = useRef<HTMLDivElement>(null);
@@ -155,8 +157,8 @@ export function NoteBody({
 
 	return (
 		<>
+			{renderHeader(writable ? <NoteDictation insertTranscript={insertTranscript} /> : null)}
 			<div ref={host} data-text-editor="" />
-			{writable && <NoteDictation insertTranscript={insertTranscript} />}
 			<Suspense fallback={null}>{refusal && <EditRefusal error={refusal.error} />}</Suspense>
 		</>
 	);
@@ -167,8 +169,10 @@ function EditRefusal({ error }: { error: unknown }) {
 	return <ErrorLine text={errorText(error)} />;
 }
 
+const writableExtensions = [drawSelection(), placeholder("Start writing…")];
+
 function editable(writable: boolean) {
-	return [EditorState.readOnly.of(!writable), EditorView.editable.of(writable), writable ? drawSelection() : []];
+	return [EditorState.readOnly.of(!writable), EditorView.editable.of(writable), writable ? writableExtensions : []];
 }
 
 function mountEditorShadow(host: HTMLDivElement) {
@@ -204,14 +208,16 @@ const editorTheme = EditorView.theme({
 		height: "100%",
 		color: "var(--semantic-color-text-primary)",
 		fontSize: "18px",
-		lineHeight: "1.5",
+		lineHeight: "1.6",
 	},
 	"@media (max-width: 48rem)": { ".cm-content": { fontSize: "16px" } },
 	"&.cm-focused": { outline: "none" },
+	".cm-placeholder": { color: "var(--semantic-color-text-secondary)" },
+	"&.cm-focused .cm-placeholder": { display: "none" },
 	".cm-scroller": { overflow: "auto", fontFamily: "inherit" },
 	".cm-content": { minHeight: "100%" },
 	".cm-line": { paddingInline: "0" },
-	".cm-cursorLayer .cm-cursor": { borderLeft: "2px solid currentColor", marginLeft: "-1px" },
+	".cm-cursorLayer .cm-cursor": { borderLeft: "2px solid currentColor", marginLeft: "0" },
 	".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground": {
 		backgroundColor: "color-mix(in srgb, currentColor 20%, transparent)",
 	},

@@ -34,7 +34,7 @@ import {
 	paneTree,
 	splitPane,
 } from "@earendil-works/pi-roam/v1/web/layout";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Chat } from "./chat.tsx";
 import { Graph } from "./graph.tsx";
 import { AddPane, Rail, type ViewName } from "./navigation.tsx";
@@ -83,16 +83,68 @@ function WatchNoteText({ session, id, report }: NoteWatch) {
 	return null;
 }
 
-function NoteEditor({ document, focusBody }: { document: NoteDocument | undefined; focusBody: boolean }) {
+function NoteEditor({
+	document,
+	focusBody,
+	title,
+	back,
+	branch,
+}: {
+	document: NoteDocument | undefined;
+	focusBody: boolean;
+	title: string;
+	back: () => void;
+	branch: (() => void) | undefined;
+}) {
 	const errorText = useErrorText();
 	const text = document?.text;
-	if (text?.kind === "failed") return <ErrorLine text={errorText(text.error)} />;
-	if (document?.error) return <ErrorLine text={document.error} />;
-	if (!document || text?.kind !== "open") return <Text render={<p />}>Opening note…</Text>;
+	function renderHeader(dictation: ReactNode) {
+		return (
+			<header>
+				<div className={styles.noteActions}>
+					<Button
+						className={styles.action}
+						density="compact"
+						hierarchy="tertiary"
+						iconStart={<ArrowBackIcon aria-hidden="true" />}
+						onClick={back}
+					>
+						Notes
+					</Button>
+					<div className={styles.noteTools}>
+						{dictation}
+						<Button
+							className={styles.action}
+							hierarchy="tertiary"
+							density="compact"
+							iconStart={<AddIcon />}
+							disabled={!branch}
+							onClick={branch}
+						>
+							Branch
+						</Button>
+					</div>
+				</div>
+				<Heading level={2}>{title}</Heading>
+			</header>
+		);
+	}
+	if (document && text?.kind === "open" && !document.error) {
+		return (
+			<NoteBody
+				text={text}
+				focusBody={focusBody}
+				resendSelection={document.resendSelection}
+				renderHeader={renderHeader}
+			/>
+		);
+	}
+	const error = text?.kind === "failed" ? errorText(text.error) : document?.error;
 	return (
-		<div className={text.writable ? styles.writableEditor : styles.editor}>
-			<NoteBody text={text} focusBody={focusBody} resendSelection={document.resendSelection} />
-		</div>
+		<>
+			{renderHeader(null)}
+			{error ? <ErrorLine text={error} /> : <Text render={<p />}>Opening note…</Text>}
+		</>
 	);
 }
 
@@ -272,29 +324,15 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 			)}
 			{main.kind === "note" && active && activeRow && (
 				<article key={activeRow.id} className={styles.noteArticle}>
-					<div className={styles.noteActions}>
-						<Button
-							className={styles.action}
-							density="compact"
-							hierarchy="tertiary"
-							iconStart={<ArrowBackIcon aria-hidden="true" />}
-							onClick={() => openMain(list)}
-						>
-							Back
-						</Button>
-						<Button
-							className={styles.action}
-							hierarchy="tertiary"
-							density="compact"
-							iconStart={<AddIcon />}
-							disabled={!make}
-							onClick={() => begin(active)}
-						>
-							Branch
-						</Button>
-					</div>
-					<Heading level={2}>{active.title}</Heading>
-					{mainPaneShown && <NoteEditor document={noteDocuments[activeRow.id]} focusBody={main.focusBody} />}
+					{mainPaneShown && (
+						<NoteEditor
+							document={noteDocuments[activeRow.id]}
+							focusBody={main.focusBody}
+							title={active.title}
+							back={() => openMain(list)}
+							branch={make ? () => begin(active) : undefined}
+						/>
+					)}
 					{(outgoing.length > 0 || incoming.length > 0) && (
 						<ProgressiveDisclosure.Root className={styles.links}>
 							<ProgressiveDisclosure.Trigger

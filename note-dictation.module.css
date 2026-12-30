@@ -1,6 +1,7 @@
 .dictation {
 	display: flex;
-	flex: none;
+	justify-content: flex-end;
+	min-inline-size: 0;
 	flex-wrap: wrap;
 	align-items: center;
 	column-gap: 8px;

@@ -97,6 +97,9 @@
 	flex: 1;
 	flex-direction: column;
 	gap: 8px;
+	inline-size: 100%;
+	max-inline-size: 48rem;
+	margin-inline: auto;
 	min-height: 0;
 	padding: 8px var(--inset) max(16px, var(--safe-area-inset-bottom, 0px));
 }
@@ -107,27 +110,24 @@
 	gap: 12px;
 	margin-block-end: 8px;
 }
+.noteTools {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 4px;
+	min-inline-size: 0;
+}
 :is(.noteArticle, .list, .draft) h2 {
 	margin: 0;
 	font-size: 1.3rem;
 	line-height: 1.25;
 	overflow-wrap: anywhere;
 }
-.editor,
-.writableEditor {
-	display: flex;
-	flex-direction: column;
-	flex: 1;
-	min-height: 0;
-}
-.writableEditor {
-	border: 1px solid var(--line);
-	border-radius: var(--semantic-dimension-radius-small);
-	padding: 4px 8px;
-}
-.writableEditor:has([data-text-editor]:focus-within) {
-	border-color: var(--semantic-color-focus-ring);
-	outline: 1px solid var(--semantic-color-focus-ring);
+.noteArticle h2 {
+	font:
+		600 clamp(1.5rem, 3vw, 2rem) / 1.15 Georgia,
+		serif;
 }
 .links {
 	max-block-size: max(28%, 48px);
