@@ -1,27 +1,18 @@
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import {
-	Annotation,
-	type ChangeSpec,
-	Compartment,
-	EditorState,
-	StateEffect,
-	StateField,
-	Transaction,
-} from "@codemirror/state";
-import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, WidgetType } from "@codemirror/view";
+import { Annotation, type ChangeSpec, Compartment, EditorState, Transaction } from "@codemirror/state";
+import { drawSelection, EditorView, keymap } from "@codemirror/view";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { type CollabText, ErrorLine, useErrorText, useTargetNames } from "@earendil-works/pi-roam/v1/web";
 import { tags } from "@lezer/highlight";
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
+import { collaboratorCursors, setCollaboratorCursors } from "./collaborator-cursors.ts";
 import { liveMarkdown } from "./live-markdown.ts";
 
 type OpenText = Extract<CollabText, { kind: "open" }>;
 type SharedCursor = ReturnType<OpenText["session"]["cursors"]>[number];
-type NamedCursor = { name: string; client: number; anchor: number; head: number };
 const fromSession = Annotation.define<boolean>();
 const writeGrant = new Compartment();
-const showCursors = StateEffect.define<readonly NamedCursor[]>();
 
 export function NoteBody({ text, focusBody }: { text: OpenText; focusBody: boolean }) {
 	const { session, writable } = text;
@@ -68,7 +59,7 @@ export function NoteBody({ text, focusBody }: { text: OpenText; focusBody: boole
 					keymap.of([...defaultKeymap, ...historyKeymap]),
 					liveMarkdown,
 					syntaxHighlighting(markdownColors),
-					cursorDecorations,
+					collaboratorCursors,
 					editorTheme,
 					EditorView.updateListener.of((update) => {
 						for (const transaction of update.transactions) {
@@ -168,54 +159,10 @@ function cursorName(cursor: SharedCursor) {
 }
 
 function drawCursors(view: EditorView, cursors: SharedCursor[], nameOf: (cursor: SharedCursor) => string) {
-	view.dispatch({ effects: showCursors.of(cursors.map((cursor) => ({ ...cursor, name: nameOf(cursor) }))) });
-}
-
-const cursorColors = Array.from({ length: 6 }, (_, index) => `var(--semantic-color-text-message-sender-${index + 1})`);
-const cursorDecorations = StateField.define<DecorationSet>({
-	create: () => Decoration.none,
-	update(previous, transaction) {
-		for (const effect of transaction.effects) {
-			if (!effect.is(showCursors)) continue;
-			return Decoration.set(
-				effect.value.flatMap(({ client, name, anchor, head }) => {
-					const color = client % cursorColors.length;
-					const caret = Decoration.widget({ widget: new SharedCaret(name, color), side: 1 }).range(head);
-					if (anchor === head) return [caret];
-					const highlight = Decoration.mark({ class: `cursor-color-${color} collaborator-selection` });
-					return [caret, highlight.range(Math.min(anchor, head), Math.max(anchor, head))];
-				}),
-				true,
-			);
-		}
-		return previous.map(transaction.changes);
-	},
-	provide: (field) => EditorView.decorations.from(field),
-});
-
-class SharedCaret extends WidgetType {
-	readonly name: string;
-	readonly color: number;
-
-	constructor(name: string, color: number) {
-		super();
-		this.name = name;
-		this.color = color;
-	}
-
-	eq(other: SharedCaret) {
-		return this.name === other.name && this.color === other.color;
-	}
-
-	toDOM(view: EditorView) {
-		const caret = view.dom.ownerDocument.createElement("span");
-		caret.className = `cursor-color-${this.color} collaborator-caret`;
-		caret.dataset.textCaret = this.name;
-		const label = view.dom.ownerDocument.createElement("span");
-		label.textContent = this.name;
-		caret.append(label);
-		return caret;
-	}
+	setCollaboratorCursors(
+		view,
+		cursors.map((cursor) => ({ ...cursor, name: nameOf(cursor) })),
+	);
 }
 
 const markdownColors = HighlightStyle.define([
@@ -246,22 +193,4 @@ const editorTheme = EditorView.theme({
 	"@media (prefers-reduced-motion: reduce)": {
 		".cm-cursorLayer": { animationName: "none !important" },
 	},
-	".collaborator-selection": { backgroundColor: "color-mix(in srgb, var(--cursor-color) 20%, transparent)" },
-	".collaborator-caret": {
-		position: "relative",
-		borderLeft: "2px solid var(--cursor-color)",
-		marginLeft: "-1px",
-		marginRight: "-1px",
-	},
-	".collaborator-caret > span": {
-		position: "absolute",
-		insetBlockEnd: "100%",
-		insetInlineStart: "0",
-		paddingInline: "4px",
-		backgroundColor: "var(--cursor-color)",
-		color: "var(--semantic-color-background-canvas)",
-		whiteSpace: "nowrap",
-		pointerEvents: "none",
-	},
-	...Object.fromEntries(cursorColors.map((color, index) => [`.cursor-color-${index}`, { "--cursor-color": color }])),
 });
