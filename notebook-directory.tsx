@@ -1,5 +1,6 @@
 import { Button, IconButton } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	type Held,
@@ -28,9 +29,14 @@ export const NotebookPicker = createContext<{
 	entries: readonly NotebookEntry[];
 	loading: boolean;
 	create: (() => void) | undefined;
-}>({ entries: [], loading: false, create: undefined });
+	openSettings: (() => void) | undefined;
+}>({ entries: [], loading: false, create: undefined, openSettings: undefined });
 
-type InspectedPlace = { kind: "notebook"; entry: NotebookEntry } | { kind: "other" } | { kind: "unknown" };
+type InspectedPlace =
+	| { kind: "notebook"; entry: NotebookEntry }
+	| { kind: "project"; entry: NotebookEntry }
+	| { kind: "other" }
+	| { kind: "unknown" };
 
 export function opensInKnowledge(opensWith: WorkspaceInfo["opensWith"]) {
 	return opensWith?.kind === "app" && opensWith.app === knowledgeApp;
@@ -57,8 +63,11 @@ export function useNotebookDirectory() {
 		});
 	}, []);
 	const candidates =
-		places.kind === "ready" ? places.rows.filter((place) => place.kind === SessionWorkspace.name) : [];
+		places.kind === "ready"
+			? places.rows.filter((place) => place.kind === SessionWorkspace.name || place.kind === Project.name)
+			: [];
 	const entries: NotebookEntry[] = [];
+	const projects: NotebookEntry[] = [];
 	let loading = places.kind === "loading";
 	let incomplete = places.kind === "failed" || places.kind === "unavailable";
 	for (const { workspace } of candidates) {
@@ -66,10 +75,13 @@ export function useNotebookDirectory() {
 		if (!result) loading = true;
 		else if (result.kind === "unknown") incomplete = true;
 		else if (result.kind === "notebook") entries.push(result.entry);
+		else if (result.kind === "project") projects.push(result.entry);
 	}
 	entries.sort((first, second) => first.name.localeCompare(second.name));
+	projects.sort((first, second) => first.name.localeCompare(second.name));
 	return {
 		entries,
+		project: projects[0],
 		loading,
 		incomplete,
 		watchers: candidates.map(({ workspace }) => (
@@ -90,6 +102,8 @@ function InspectPlace({
 	const kind = hold.kind;
 	useLayoutEffect(() => {
 		if (info && isNotebook(info)) report(workspace, { kind: "notebook", entry: { workspace, name: info.name } });
+		else if (info?.present && info.kind === Project.name && opensInKnowledge(info.opensWith))
+			report(workspace, { kind: "project", entry: { workspace, name: info.name } });
 		else if (kind === "failed") report(workspace, { kind: "unknown" });
 		else if (kind !== "loading") report(workspace, { kind: "other" });
 		else report(workspace, undefined);

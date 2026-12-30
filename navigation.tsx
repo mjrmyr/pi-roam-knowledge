@@ -10,13 +10,14 @@ import {
 	Menu,
 	PersonAddIcon,
 	PiMark,
+	SettingsIcon,
 	useLinkHref,
 	useNarrowViewport,
 } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import styles from "./notebook.module.css";
-import { type NotebookEntry, NotebookSwitcher } from "./notebook-directory.tsx";
+import { type NotebookEntry, NotebookPicker, NotebookSwitcher } from "./notebook-directory.tsx";
 import { NotebookGlyph } from "./notebook-glyph.tsx";
 export type ExtraPane = "graph" | "chat";
 
@@ -74,6 +75,7 @@ export function Rail({
 }: NotebookRailState & { notebook: NotebookRail | null }) {
 	const href = useLinkHref();
 	const shared = useSharedPhoneBar();
+	const { openSettings } = useContext(NotebookPicker);
 	const home = (
 		<ButtonLink
 			className={`${styles.footerIcon} ${styles.homeMark}`}
@@ -165,6 +167,20 @@ export function Rail({
 			<Sidebar.Footer className={styles.railFooter} render={<footer />}>
 				<Stack direction={expanded ? "row" : "column"} align="center" gap="small">
 					{expanded && home}
+					{openSettings && (
+						<IconButton
+							className={styles.footerIcon}
+							hierarchy="tertiary"
+							aria-label="Knowledge settings"
+							title="Knowledge settings"
+							onClick={() => {
+								closeDrawer();
+								openSettings();
+							}}
+						>
+							<SettingsIcon />
+						</IconButton>
+					)}
 					{expanded && notebook?.share && (
 						<IconButton
 							className={`${styles.footerIcon} ${styles.shareIcon}`}

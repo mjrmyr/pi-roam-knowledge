@@ -36,6 +36,9 @@
 	border-radius: 6px;
 	background: var(--semantic-color-background-canvas);
 }
+.wideSheet[role="dialog"] {
+	inline-size: min(100%, 400px);
+}
 .createDrawer[role="dialog"] {
 	inline-size: 100%;
 	border-radius: 6px 6px 0 0;
@@ -94,5 +97,37 @@
 }
 .createActions .createCancel {
 	font-weight: 400;
+	color: var(--semantic-color-text-secondary);
+}
+.setupRequired {
+	display: grid;
+	gap: 12px;
+	margin-block-start: 14px;
+	color: var(--semantic-color-text-secondary);
+}
+.setupRequired p {
+	margin: 0;
+	font-size: 0.75rem;
+	line-height: 1.5;
+}
+.setupNotice p {
+	font-size: 0.875rem;
+}
+.setupNotice {
+	border: 1px solid light-dark(#c6b192, #4a4032);
+	border-radius: 5px;
+	background: light-dark(#faf4e9, #231f18);
+	padding: 10px 12px;
+	color: light-dark(#46351c, #e0d4bc);
+}
+.setupNotice .settingsLink {
+	padding-inline: 0;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	font-size: 0.875rem;
+	color: var(--semantic-color-text-primary);
+}
+.notebookPath {
+	overflow-wrap: anywhere;
 	color: var(--semantic-color-text-secondary);
 }

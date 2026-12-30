@@ -28,6 +28,7 @@ import { useEffect, useRef, useState } from "react";
 import styles from "./collection.module.css";
 import { CreateButton } from "./create-button.tsx";
 import { KnowledgeList, KnowledgeListRow } from "./knowledge-list.tsx";
+import { KnowledgeSettings } from "./knowledge-settings.tsx";
 import { type NotebookRailState, Rail, useNotebookRail } from "./navigation.tsx";
 import notebookStyles from "./notebook.module.css";
 import { Notebook } from "./notebook.tsx";
@@ -71,14 +72,25 @@ function NotebookCollection({ workspace, entry }: { workspace: WorkspaceId | und
 	const directory = useNotebookDirectory();
 	const rail = useNotebookRail();
 	const sheet = useSheet();
+	const [showSettings, setShowSettings] = useState(false);
 	const held = root.kind === "ready" ? root.held : undefined;
 	const mayCreate = held?.can.make;
 	function create() {
-		sheet.open("create-notebook");
+		setShowSettings(false);
+		sheet.open("notebook-dialog");
+	}
+	function openSettings() {
+		setShowSettings(true);
+		sheet.open("notebook-dialog");
 	}
 	return (
 		<NotebookPicker.Provider
-			value={{ entries: directory.entries, loading: directory.loading, create: mayCreate ? create : undefined }}
+			value={{
+				entries: directory.entries,
+				loading: directory.loading,
+				create: mayCreate ? create : undefined,
+				openSettings: held ? openSettings : undefined,
+			}}
 		>
 			{directory.watchers}
 			{workspace ? (
@@ -92,7 +104,24 @@ function NotebookCollection({ workspace, entry }: { workspace: WorkspaceId | und
 					create={mayCreate ? create : undefined}
 				/>
 			)}
-			{mayCreate && held && sheet.isOpen("create-notebook") && <CreateNotebook root={held} onClose={sheet.close} />}
+			{mayCreate && held && !showSettings && sheet.isOpen("notebook-dialog") && (
+				<CreateNotebook
+					root={held.data.info.workspace}
+					onOpenSettings={openSettings}
+					project={directory.project}
+					loading={directory.loading}
+					onClose={sheet.close}
+				/>
+			)}
+			{held && showSettings && sheet.isOpen("notebook-dialog") && (
+				<KnowledgeSettings
+					root={held}
+					project={directory.project}
+					discovering={directory.loading}
+					notebooks={directory.entries}
+					onClose={sheet.close}
+				/>
+			)}
 		</NotebookPicker.Provider>
 	);
 }

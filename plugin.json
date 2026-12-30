@@ -6,6 +6,8 @@
 	"requires": [
 		"pi.agent-to-agent",
 		"pi.chrome",
+		"pi.coding",
+		"pi.files",
 		"pi.markdown-documents",
 		"pi.home",
 		"pi.layout",

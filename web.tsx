@@ -15,9 +15,8 @@ import { useLayoutEffect } from "react";
 import { ComposerFooterWithoutLocationInKnowledge } from "./chat.tsx";
 import { Collection, collectionRoute, NotebookPage } from "./collection.tsx";
 import { notebookInfo } from "./notebook-directory.tsx";
-import { knowledgeApp, knowledgePlugin, notebookView } from "./plugin.ts";
+import { knowledgeApp, knowledgeMessages, knowledgePlugin, notebookView } from "./plugin.ts";
 
-const messages = knowledgePlugin.messages({ en: { app: "Knowledge" }, de: { app: "Wissen" } });
 const book: PixelGlyph = {
 	columns: 9,
 	cells: [
@@ -48,7 +47,7 @@ const book: PixelGlyph = {
 	],
 };
 function KnowledgeTile({ onTile }: HomeTileProps) {
-	const { t } = useMessages(messages);
+	const { t } = useMessages(knowledgeMessages);
 	const title = t("app");
 	useLayoutEffect(() => {
 		onTile({ title, glyph: book, path: homePath([], knowledgeApp) });
@@ -56,14 +55,14 @@ function KnowledgeTile({ onTile }: HomeTileProps) {
 	return null;
 }
 export default defineFacet((_host, self) => {
-	self.contribute(Translations, messages.translations);
+	self.contribute(Translations, knowledgeMessages.translations);
 	self.contribute(Components, [
 		componentOf(ComposerFooterView, ComposerFooterWithoutLocationInKnowledge, { replaces: true }),
 	]);
 	homePart(self, { slot: "tile", part: knowledgePlugin.id("notebooks"), component: KnowledgeTile });
 	workspaceView(self, {
 		id: notebookView,
-		title: messages.message("app"),
+		title: knowledgeMessages.message("app"),
 		kinds: [SessionWorkspace],
 		read: notebookInfo,
 		component: NotebookPage,
@@ -71,7 +70,7 @@ export default defineFacet((_host, self) => {
 	});
 	appView(self, {
 		id: knowledgeApp,
-		title: messages.message("app"),
+		title: knowledgeMessages.message("app"),
 		icon: DraftIcon,
 		component: Collection,
 		route: collectionRoute,
