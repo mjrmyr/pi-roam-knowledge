@@ -35,7 +35,7 @@ import {
 	paneTree,
 	splitPane,
 } from "@earendil-works/pi-roam/v1/web/layout";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Chat } from "./chat.tsx";
 import { Graph } from "./graph.tsx";
 import { AddPane, Rail, type ViewName } from "./navigation.tsx";
@@ -47,21 +47,27 @@ const empty = [] as const;
 const documents = { kind: DocumentKind, from: "here" } as const;
 type NoteDocument = { text: CollabText; markdown: string; error: string | undefined };
 
-function WatchNote({
-	session,
-	id,
-	report,
-}: {
+type NoteWatch = {
 	session: SessionId;
 	id: DocumentId;
 	report: (id: DocumentId, document: NoteDocument) => void;
-}) {
+};
+
+function WatchNote({ showingEditor, ...note }: NoteWatch & { showingEditor: boolean }) {
+	const [watch, setWatch] = useState({ showingEditor, generation: 0 });
+	if (watch.showingEditor !== showingEditor) {
+		setWatch({ showingEditor, generation: watch.generation + (showingEditor ? 0 : 1) });
+	}
+	return <WatchNoteText key={watch.generation} {...note} />;
+}
+
+function WatchNoteText({ session, id, report }: NoteWatch) {
 	const hold = useThing(DocumentKind, session, id, empty);
 	const held = hold.kind === "ready" ? hold.held : undefined;
 	const text = useCollabText(DocumentText, held?.can.read, held?.can.write);
 	const error = hold.kind === "failed" ? hold.error : undefined;
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const live = text.kind === "open" ? text.session : undefined;
 		function refresh() {
 			report(id, { text, markdown: live?.text.toString() ?? "", error });
@@ -113,11 +119,10 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 	const reportDocument = useCallback((id: DocumentId, document: NoteDocument) => {
 		setNoteDocuments((current) => {
 			const previous = current[id];
-			return previous?.text === document.text &&
-				previous.markdown === document.markdown &&
-				previous.error === document.error
+			const markdown = document.text.kind === "loading" ? (previous?.markdown ?? "") : document.markdown;
+			return previous?.text === document.text && previous.markdown === markdown && previous.error === document.error
 				? current
-				: { ...current, [id]: document };
+				: { ...current, [id]: { ...document, markdown } };
 		});
 	}, []);
 	const rows =
@@ -204,6 +209,12 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 		});
 	}
 
+	const openPanes = panesOf(layout.tree);
+	const shownOnPhone = openPanes.find((pane) => pane === layout.focus) ?? openPanes[0];
+	const mainPaneShown = narrow
+		? shownOnPhone === paneIds.main
+		: groupOf(layout.tree, paneIds.main)?.active === paneIds.main;
+	const shownNoteId = mainPaneShown && main.kind === "note" ? main.id : undefined;
 	const mainContent = (
 		<main className={styles.primary}>
 			{listing.kind === "failed" && <ErrorLine text={listing.error} />}
@@ -275,7 +286,7 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 						</Button>
 					</div>
 					<Heading level={2}>{active.title}</Heading>
-					<NoteEditor document={noteDocuments[activeRow.id]} focusBody={main.focusBody} />
+					{mainPaneShown && <NoteEditor document={noteDocuments[activeRow.id]} focusBody={main.focusBody} />}
 					{(outgoing.length > 0 || incoming.length > 0) && (
 						<ProgressiveDisclosure.Root className={styles.links}>
 							<ProgressiveDisclosure.Trigger
@@ -373,7 +384,6 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 			)}
 		</main>
 	);
-	const openPanes = panesOf(layout.tree);
 	const views: ViewName[] = ["main", "graph", "chat"];
 	const available = views.filter((name) => !openPanes.includes(paneIds[name]));
 	const panes: Pane[] = [
@@ -408,12 +418,17 @@ export function Notebook({ session, canShare }: { session: SessionId; canShare: 
 		if (name === "main") setMain(list);
 		openView(name, group);
 	}
-	const shownOnPhone = openPanes.find((pane) => pane === layout.focus) ?? openPanes[0];
 	return (
 		<div className={styles.book}>
 			{shareSheet.isOpen("share-notebook") && <ManageDialog workspace={session} onClose={shareSheet.close} />}
 			{rows.map((row) => (
-				<WatchNote key={row.id} session={session} id={row.id} report={reportDocument} />
+				<WatchNote
+					key={row.id}
+					session={session}
+					id={row.id}
+					showingEditor={row.id === shownNoteId}
+					report={reportDocument}
+				/>
 			))}
 			<div className={styles.body}>
 				<Rail
