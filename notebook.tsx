@@ -1,5 +1,5 @@
-import { Button, Field, Heading, Input, ProgressiveDisclosure, Text } from "@earendil-works/elanor-react";
-import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
+import { Button, Field, Heading, IconButton, Input, ProgressiveDisclosure, Text } from "@earendil-works/elanor-react";
+import { type Context, idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -7,8 +7,12 @@ import {
 	ArrowBackIcon,
 	ChevronRightIcon,
 	type CollabText,
+	ConfirmSheet,
+	DeleteIcon,
 	ErrorLine,
 	ManageDialog,
+	Menu,
+	MoreHorizIcon,
 	useAction,
 	useErrorText,
 	useHeld,
@@ -90,12 +94,14 @@ function NoteEditor({
 	title,
 	back,
 	branch,
+	deleteNote,
 }: {
 	document: NoteDocument | undefined;
 	focusBody: boolean;
 	title: string;
 	back: () => void;
 	branch: (() => void) | undefined;
+	deleteNote: ((context: Context) => Promise<void>) | undefined;
 }) {
 	const errorText = useErrorText();
 	const text = document?.text;
@@ -124,6 +130,7 @@ function NoteEditor({
 						>
 							Branch
 						</Button>
+						{deleteNote && <DeleteNoteMenu title={title} onDelete={deleteNote} />}
 					</div>
 				</div>
 				<Heading level={2}>{title}</Heading>
@@ -145,6 +152,39 @@ function NoteEditor({
 		<>
 			{renderHeader(null)}
 			{error ? <ErrorLine text={error} /> : <Text render={<p />}>Opening note…</Text>}
+		</>
+	);
+}
+
+function DeleteNoteMenu({ title, onDelete }: { title: string; onDelete: (context: Context) => Promise<void> }) {
+	const [confirming, setConfirming] = useState(false);
+	return (
+		<>
+			<Menu.Root>
+				<Menu.Trigger
+					render={<IconButton className={styles.action} hierarchy="tertiary" aria-label="Note options" />}
+				>
+					<MoreHorizIcon aria-hidden="true" />
+				</Menu.Trigger>
+				<Menu.Portal>
+					<Menu.Positioner align="end" sideOffset={4}>
+						<Menu.Popup>
+							<Menu.Item icon={<DeleteIcon />} onClick={() => setConfirming(true)}>
+								Delete note
+							</Menu.Item>
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+			{confirming && (
+				<ConfirmSheet
+					title={`Delete “${title}”?`}
+					text="This permanently deletes the note for everyone. It can’t be undone."
+					act="Delete note"
+					onClose={() => setConfirming(false)}
+					onConfirm={onDelete}
+				/>
+			)}
 		</>
 	);
 }
@@ -172,6 +212,7 @@ export function Notebook({
 	const held = workspace.kind === "ready" ? workspace.held : undefined;
 	const action = useAction(held);
 	const make = held?.can.make;
+	const move = held?.can.move;
 	const [noteDocuments, setNoteDocuments] = useState<Record<string, NoteDocument>>({});
 	const [main, setMain] = useState<Main>(list);
 	const [layout, setLayout] = useState(() => ({
@@ -197,7 +238,7 @@ export function Notebook({
 		listing.kind === "ready"
 			? listing.rows.flatMap((row) => {
 					const id = idOf(DocumentKind, row);
-					return id ? [{ id, title: row.name }] : [];
+					return id ? [{ id, title: row.name, canDelete: row.kept === null && row.places }] : [];
 				})
 			: [];
 	const notes = indexNotes(
@@ -327,6 +368,16 @@ export function Notebook({
 							title={active.title}
 							back={() => openMain(list)}
 							branch={make ? () => begin(active) : undefined}
+							deleteNote={
+								move && activeRow.canDelete
+									? async (context) => {
+											await move.removeThing({ thing: activeRow.id }, context);
+											setMain((current) =>
+												current.kind === "note" && current.id === activeRow.id ? list : current,
+											);
+										}
+									: undefined
+							}
 						/>
 					)}
 					{(outgoing.length > 0 || incoming.length > 0) && (
@@ -383,7 +434,19 @@ export function Notebook({
 					)}
 				</article>
 			)}
-			{main.kind === "note" && !active && <Text render={<p />}>{loading ? "Loading notes…" : "Opening note…"}</Text>}
+			{main.kind === "note" && !active && (
+				<article className={styles.noteArticle}>
+					<Button
+						hierarchy="tertiary"
+						density="compact"
+						onClick={() => openMain(list)}
+						iconStart={<ArrowBackIcon />}
+					>
+						Notes
+					</Button>
+					<Text render={<p />}>{loading ? "Loading notes…" : "This note is no longer available."}</Text>
+				</article>
+			)}
 			{main.kind === "draft" && (
 				<form
 					className={styles.draft}
