@@ -17,6 +17,7 @@ import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-w
 import { useMemo } from "react";
 import styles from "./notebook.module.css";
 import { type NotebookEntry, NotebookSwitcher } from "./notebook-directory.tsx";
+import { NotebookGlyph } from "./notebook-glyph.tsx";
 export type ExtraPane = "graph" | "chat";
 
 function PhoneDock({ open, toggle, shared }: { open: boolean; toggle: () => void; shared: boolean }) {
@@ -44,6 +45,7 @@ export function Rail({
 	expanded,
 	toggle,
 	notebook,
+	activeView,
 	closeDrawer,
 	newNote,
 	search,
@@ -56,6 +58,7 @@ export function Rail({
 	expanded: boolean;
 	toggle: () => void;
 	notebook: NotebookEntry;
+	activeView: ViewName | undefined;
 	closeDrawer: () => void;
 	newNote: () => void;
 	search: () => void;
@@ -78,7 +81,7 @@ export function Rail({
 	);
 	const sidebar = (
 		<Sidebar.Root
-			className={styles.rail}
+			className={`${styles.rail} ${styles.notebookPalette}`}
 			render={<nav id="knowledge-sidebar" aria-label="Knowledge" />}
 			collapsed={!expanded}
 			onCollapsedChange={(next) => {
@@ -88,58 +91,28 @@ export function Rail({
 			{expanded ? (
 				<Sidebar.Content>
 					<div className={styles.railActions}>
-						<NotebookSwitcher current={notebook} compact={false} closeDrawer={closeDrawer} />
-						<Button
-							className={`${styles.action} ${styles.railAction}`}
-							hierarchy="tertiary"
-							iconStart={<AddIcon />}
-							disabled={!canCreate}
-							onClick={newNote}
-						>
-							New note
-						</Button>
-						<Button
-							className={`${styles.action} ${styles.railAction}`}
-							hierarchy="tertiary"
-							iconStart={<SearchIcon />}
-							onClick={search}
-						>
-							Search
-						</Button>
-						{shareNotebook && (
-							<Button
-								className={`${styles.action} ${styles.railAction}`}
-								hierarchy="tertiary"
-								iconStart={<PersonAddIcon />}
-								onClick={shareNotebook}
-							>
-								Share notebook
-							</Button>
-						)}
-						<Button
-							className={`${styles.action} ${styles.railAction}`}
-							hierarchy="tertiary"
-							iconStart={<DraftIcon />}
-							onClick={browse}
-						>
-							Notes
-						</Button>
-						<Button
-							className={`${styles.action} ${styles.railAction}`}
-							hierarchy="tertiary"
-							iconStart={<AppsIcon />}
-							onClick={() => openExtra("graph")}
-						>
-							Graph
-						</Button>
-						<Button
-							className={`${styles.action} ${styles.railAction}`}
-							hierarchy="tertiary"
-							iconStart={<ForumIcon />}
-							onClick={() => openExtra("chat")}
-						>
-							Chat
-						</Button>
+						<div className={styles.railGroup}>
+							<div className={styles.railLabel}>Notebooks</div>
+							<NotebookSwitcher current={notebook} compact={false} closeDrawer={closeDrawer} />
+						</div>
+						<div className={styles.railGroup}>
+							<div className={styles.railLabel}>In this notebook</div>
+							{paneNames.map((name) => {
+								const { title, glyph } = paneChoices[name];
+								return (
+									<Button
+										key={name}
+										className={styles.railRow}
+										hierarchy="tertiary"
+										aria-current={activeView === name ? "true" : undefined}
+										onClick={() => (name === "main" ? browse() : openExtra(name))}
+									>
+										<NotebookGlyph name={glyph} />
+										{title}
+									</Button>
+								);
+							})}
+						</div>
 					</div>
 				</Sidebar.Content>
 			) : (
@@ -180,6 +153,17 @@ export function Rail({
 			<Sidebar.Footer className={styles.railFooter} render={<footer />}>
 				<Stack direction={expanded ? "row" : "column"} align="center" gap="small">
 					{expanded && home}
+					{expanded && shareNotebook && (
+						<IconButton
+							className={styles.action}
+							hierarchy="tertiary"
+							aria-label="Share notebook"
+							title="Share notebook"
+							onClick={shareNotebook}
+						>
+							<PersonAddIcon />
+						</IconButton>
+					)}
 					<Sidebar.Trigger
 						className={styles.action}
 						aria-controls="knowledge-sidebar"
@@ -243,9 +227,10 @@ export function AddPane({ views, onOpen }: { views: readonly ViewName[]; onOpen:
 		</Menu.Root>
 	);
 }
-export type ViewName = "main" | ExtraPane;
+export type ViewName = (typeof paneNames)[number];
+const paneNames = ["main", "graph", "chat"] as const;
 const paneChoices = {
-	main: { title: "Notes", Icon: DraftIcon },
-	graph: { title: "Graph", Icon: AppsIcon },
-	chat: { title: "Chat", Icon: ForumIcon },
+	main: { title: "Notes", Icon: DraftIcon, glyph: "notes" as const },
+	graph: { title: "Graph", Icon: AppsIcon, glyph: "graph" as const },
+	chat: { title: "Chat", Icon: ForumIcon, glyph: "chat" as const },
 };

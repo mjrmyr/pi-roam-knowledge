@@ -40,13 +40,8 @@
 	flex-wrap: wrap;
 	gap: 8px;
 }
-.switcher {
-	justify-content: flex-start;
-	max-inline-size: 100%;
-	min-inline-size: 0;
-	gap: 8px;
-	font-weight: 600;
-	margin-block-end: 4px;
+.switcher[aria-haspopup] {
+	min-block-size: var(--notebook-picker-height, 32px);
 }
 .currentName {
 	flex: 1;
@@ -56,21 +51,74 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.switcherMenu {
+.switcherMenu[role="menu"] {
 	display: flex;
 	flex-direction: column;
+	gap: 2px;
 	max-block-size: min(var(--available-height, 50dvh), 26rem);
 	max-inline-size: min(calc(100vw - 24px), 20rem);
+	padding: 5px;
+	border: 1px solid var(--notebook-line);
+	border-radius: 7px;
+	background: var(--notebook-paper);
+}
+.alignedMenu {
+	inline-size: var(--anchor-width);
+}
+.menuStatus {
+	flex: none;
+	padding: 3px 7px;
+	color: var(--notebook-quiet);
+	font:
+		650 0.625rem / 1.5 system-ui,
+		sans-serif;
 }
 .switcherList {
 	min-block-size: 0;
+	max-block-size: 160px;
 	overflow: auto;
 }
-.switcherList :where(a) {
+.switcherMenu [role="menuitem"] {
+	gap: 6px;
+	padding: 6px 7px;
+	min-block-size: 30px;
+	border-radius: 5px;
+	color: var(--notebook-quiet);
+	font:
+		400 0.75rem / 1.5 system-ui,
+		sans-serif;
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
-.menuStatus {
-	padding: 6px 12px;
-	color: var(--semantic-color-text-secondary);
+.switcherMenu [role="menuitem"] > span:has(> svg) {
+	flex: 0 0 15px;
+	inline-size: 15px;
+	block-size: 15px;
+}
+.switcherMenu [role="menuitem"] > span:last-child {
+	padding-inline: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.switcherMenu [role="separator"] {
+	background: var(--notebook-line);
+}
+.switcherMenu [role="menuitem"] svg {
+	inline-size: 15px;
+	block-size: 15px;
+}
+.switcherMenu [role="menuitem"]:is([aria-current="page"], [data-highlighted]) {
+	background: var(--notebook-selection);
+	color: var(--notebook-accent);
+}
+.switcherMenu [aria-current="page"] {
+	font-weight: 680;
+}
+@media (max-width: 48rem) {
+	.switcherMenu [role="menuitem"] {
+		min-block-size: 40px;
+	}
+	.switcherList {
+		max-block-size: 120px;
+	}
 }

@@ -2,13 +2,9 @@ import { Button, IconButton } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
-	AddIcon,
-	CheckIcon,
-	ExpandMoreIcon,
 	type Held,
 	homePath,
 	Menu,
-	MenuBookIcon,
 	useLinkHref,
 	useLinks,
 	useRolePlaces,
@@ -16,6 +12,8 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
 import styles from "./collection.module.css";
+import railStyles from "./notebook.module.css";
+import { NotebookGlyph } from "./notebook-glyph.tsx";
 import { knowledgeApp, notebookView } from "./plugin.ts";
 
 export const notebookInfo = ["info"] as const;
@@ -119,32 +117,38 @@ export function NotebookSwitcher({
 				render={
 					compact ? (
 						<IconButton hierarchy="tertiary" aria-label={label} title={label}>
-							<MenuBookIcon aria-hidden="true" />
+							<NotebookGlyph name="notebook" />
 						</IconButton>
 					) : (
 						<Button
-							className={styles.switcher}
+							className={`${railStyles.railRow} ${styles.switcher}`}
 							hierarchy="tertiary"
 							aria-label={label}
 							title={current.name}
-							iconStart={<MenuBookIcon aria-hidden="true" />}
-							iconEnd={<ExpandMoreIcon aria-hidden="true" />}
 						>
+							<NotebookGlyph name="notebook" />
 							<span className={styles.currentName}>{current.name}</span>
+							<NotebookGlyph name="chevron" />
 						</Button>
 					)
 				}
 			/>
 			<Menu.Portal>
-				<Menu.Positioner side={compact ? "right" : "bottom"} align="start" sideOffset={4}>
-					<Menu.Popup className={styles.switcherMenu}>
+				<Menu.Positioner
+					side={compact ? "right" : "bottom"}
+					align="start"
+					sideOffset={compact ? 4 : ({ anchor }) => -anchor.height - 17}
+				>
+					<Menu.Popup
+						className={`${railStyles.notebookPalette} ${styles.switcherMenu} ${compact ? "" : styles.alignedMenu}`}
+					>
 						<div className={styles.switcherList}>
 							{entries.map((entry) => (
 								<Menu.LinkItem
 									key={entry.workspace}
 									href={links.href({ kind: "workspace", workspace: entry.workspace }, notebookDestination)}
 									aria-current={entry.workspace === current.workspace ? "page" : undefined}
-									icon={entry.workspace === current.workspace ? <CheckIcon /> : <MenuBookIcon />}
+									icon={<NotebookGlyph name="notebook" />}
 								>
 									{entry.name}
 								</Menu.LinkItem>
@@ -152,12 +156,12 @@ export function NotebookSwitcher({
 							{loading && <div className={styles.menuStatus}>Loading notebooks…</div>}
 						</div>
 						{(entries.length > 0 || loading) && <Menu.Separator />}
-						<Menu.LinkItem href={href(notebookOverview)} icon={<MenuBookIcon />}>
+						<Menu.LinkItem href={href(notebookOverview)} icon={<NotebookGlyph name="notebooks" />}>
 							All notebooks
 						</Menu.LinkItem>
 						{create && (
 							<Menu.Item
-								icon={<AddIcon />}
+								icon={<NotebookGlyph name="add" />}
 								onClick={() => {
 									closeDrawer();
 									create();

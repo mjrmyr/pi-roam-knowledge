@@ -31,13 +31,22 @@
 	border-radius: 0;
 	box-shadow: none;
 }
-.rail {
-	inline-size: calc(18rem + var(--semantic-dimension-space-padding-x-large));
+.notebookPalette {
+	--notebook-surface: light-dark(#f4f2eb, #202521);
+	--notebook-paper: light-dark(#fbfaf6, #252b26);
+	--notebook-line: light-dark(#d6d9cd, #3e493f);
+	--notebook-quiet: light-dark(#535e56, #b8c2b5);
+	--notebook-accent: light-dark(#23543f, #b4dbbf);
+	--notebook-selection: light-dark(#dce9df, #324537);
+}
+.rail.notebookPalette {
+	inline-size: 210px;
+	background: var(--notebook-surface);
 	padding: 0;
 	gap: 0;
-	border-inline-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-inline-end: 1px solid var(--notebook-line);
 }
-.rail[data-collapsed] {
+.rail.notebookPalette[data-collapsed] {
 	inline-size: 4rem;
 	padding: 0;
 	overflow-y: auto;
@@ -49,18 +58,53 @@
 	gap: 4px;
 	padding-block: 8px;
 }
-.railActions {
+.railActions,
+.railGroup {
 	display: flex;
 	flex-direction: column;
-	padding: 8px;
-}
-.railAction {
-	justify-content: flex-start;
-	color: var(--semantic-color-text-secondary);
+	min-inline-size: 0;
 }
 .railActions {
-	gap: 0;
-	padding-block-start: var(--semantic-dimension-space-padding-x-small);
+	padding: 12px 9px;
+	gap: 11px;
+}
+.railGroup {
+	gap: 1px;
+}
+.railGroup + .railGroup {
+	border-block-start: 1px solid var(--notebook-line);
+	padding-block-start: 8px;
+}
+.railLabel {
+	padding: 2px 7px;
+	color: var(--notebook-quiet);
+	font:
+		650 0.625rem / 1.5 system-ui,
+		sans-serif;
+}
+.rail .railRow {
+	justify-content: flex-start;
+	gap: 6px;
+	min-inline-size: 0;
+	min-block-size: 30px;
+	padding: 6px 7px;
+	border-radius: 5px;
+	color: var(--notebook-quiet);
+	font:
+		400 0.75rem / 1.5 system-ui,
+		sans-serif;
+}
+.railRow > svg {
+	flex: none;
+	inline-size: 15px;
+	block-size: 15px;
+}
+.rail .railRow:is(:hover, [aria-current="true"], [aria-expanded="true"]) {
+	background: var(--notebook-selection);
+	color: var(--notebook-accent);
+}
+.rail .railRow[aria-current="true"] {
+	font-weight: 680;
 }
 .rail .railFooter {
 	margin-block-start: auto;
@@ -209,7 +253,7 @@
 .drawer {
 	display: flex;
 	flex-direction: column;
-	inline-size: min(20rem, 82vw);
+	inline-size: min(14rem, 82vw);
 	block-size: 100dvh;
 	border-radius: 0;
 	padding: max(8px, var(--safe-area-inset-top, 0px)) 0 var(--safe-area-inset-bottom, 0px);
@@ -230,7 +274,7 @@
 	clip-path: inset(50%);
 	white-space: nowrap;
 }
-.drawer .rail {
+.drawer .rail.notebookPalette {
 	flex: 1;
 	min-height: 0;
 	inline-size: 100%;
@@ -260,6 +304,10 @@
 	border-radius: 0;
 }
 @media (max-width: 48rem) {
+	.rail .railRow {
+		--notebook-picker-height: 40px;
+		min-block-size: 40px;
+	}
 	.notesActions {
 		flex: 1;
 	}
@@ -278,7 +326,6 @@
 		overflow-wrap: anywhere;
 	}
 	.notesActions .newNote,
-	.railActions :is(button, a),
 	.drawer .railFooter button,
 	.noteRow,
 	.noteActions button,

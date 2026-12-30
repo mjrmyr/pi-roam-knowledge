@@ -271,6 +271,15 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 
 	const openPanes = panesOf(layout.tree);
 	const shownOnPhone = openPanes.find((pane) => pane === layout.focus) ?? openPanes[0];
+	const activePane = narrow ? shownOnPhone : layout.focus;
+	const activeView =
+		activePane === paneIds.main
+			? "main"
+			: activePane === paneIds.graph
+				? "graph"
+				: activePane === paneIds.chat
+					? "chat"
+					: undefined;
 	const mainPaneShown = narrow
 		? shownOnPhone === paneIds.main
 		: groupOf(layout.tree, paneIds.main)?.active === paneIds.main;
@@ -482,6 +491,7 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 					expanded={narrow ? railOpen : railExpanded}
 					toggle={narrow ? toggleDrawer : () => expandRail(!railExpanded)}
 					notebook={{ workspace: session, name }}
+					activeView={activeView}
 					closeDrawer={() => showRail(false)}
 					newNote={() => begin()}
 					search={focusSearch}
