@@ -163,7 +163,8 @@ export function Notebook({ session, sources }: { session: SessionId; sources: re
 
 	function openMain(next: Main) {
 		setMain(next);
-		openView("main");
+		setLayout((current) => ({ tree: openPane(current.tree, paneIds.main), focus: paneIds.main }));
+		if (narrow) showRail(false);
 	}
 	function open(id: string) {
 		openMain({ kind: "note", id });
