@@ -1,20 +1,13 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import {
-	appView,
-	Components,
-	componentOf,
-	DraftIcon,
-	homePath,
-	useMessages,
-	workspaceView,
-} from "@earendil-works/pi-roam/v1/web";
+import { appView, Components, componentOf, homePath, useMessages, workspaceView } from "@earendil-works/pi-roam/v1/web";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { ComposerFooterView } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useLayoutEffect } from "react";
 import { ComposerFooterWithoutLocationInKnowledge } from "./chat.tsx";
 import { Collection, collectionRoute, NotebookPage } from "./collection.tsx";
 import { notebookInfo } from "./notebook-directory.tsx";
+import { NotebookGlyph } from "./notebook-glyph.tsx";
 import { knowledgeApp, knowledgeMessages, knowledgePlugin, notebookView } from "./plugin.ts";
 
 const book: PixelGlyph = {
@@ -54,6 +47,10 @@ function KnowledgeTile({ onTile }: HomeTileProps) {
 	}, [title, onTile]);
 	return null;
 }
+function KnowledgeIcon() {
+	return <NotebookGlyph name="notebook" />;
+}
+
 export default defineFacet((_host, self) => {
 	self.contribute(Translations, knowledgeMessages.translations);
 	self.contribute(Components, [
@@ -71,7 +68,7 @@ export default defineFacet((_host, self) => {
 	appView(self, {
 		id: knowledgeApp,
 		title: knowledgeMessages.message("app"),
-		icon: DraftIcon,
+		icon: KnowledgeIcon,
 		component: Collection,
 		route: collectionRoute,
 	});
