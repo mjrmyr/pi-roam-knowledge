@@ -43,7 +43,11 @@ import { NoteBody } from "./note-body.tsx";
 import { useNoteCollaboration } from "./note-collaboration.ts";
 import { NoteOptions } from "./note-options.tsx";
 import styles from "./notebook.module.css";
+import { SourcesView, useNotebookSources } from "./notebook-sources.tsx";
 import { indexNotes } from "./notes.ts";
+import { type NewSource, SourceKind } from "./source-contract.ts";
+import type { NoteSources } from "./source-editor.tsx";
+import { SourcePicker } from "./source-picker.tsx";
 import { type NoteTargets, noteTargets, titleKey } from "./wiki-links.ts";
 
 const empty = [] as const;
@@ -95,6 +99,7 @@ function NoteEditor({
 	options,
 	targets,
 	openNote,
+	sources,
 }: {
 	document: NoteDocument | undefined;
 	focusBody: boolean;
@@ -104,6 +109,7 @@ function NoteEditor({
 	options: ReactNode;
 	targets: NoteTargets;
 	openNote: (id: string) => void;
+	sources: NoteSources;
 }) {
 	const errorText = useErrorText();
 	const text = document?.text;
@@ -148,6 +154,7 @@ function NoteEditor({
 				renderHeader={renderHeader}
 				targets={targets}
 				openNote={openNote}
+				sources={sources}
 			/>
 		);
 	}
@@ -160,9 +167,9 @@ function NoteEditor({
 	);
 }
 
-type Browse = { kind: "list" } | { kind: "note"; id: string; focusBody: boolean };
+type Browse = { kind: "list" } | { kind: "note"; id: string; focusBody: boolean; reveal?: { link: string } };
 type Draft = { kind: "draft"; from: Browse; title: string; source?: { id: string; title: string } };
-type Main = Browse | Draft;
+type Main = Browse | Draft | { kind: "sources"; id: string | undefined };
 const list: Browse = { kind: "list" };
 
 export function Notebook({
@@ -177,12 +184,15 @@ export function Notebook({
 	rail: NotebookRailState;
 }) {
 	const shareSheet = useSheet();
+	const newSourceSheet = useSheet();
+	const sourceDirectory = useNotebookSources(session);
 	useHeld(SessionPresence, { session }, empty);
 	const listing = useThings(session, documents);
-	const workspace = useWorkspace(session, empty);
+	const workspace = useWorkspace(session, ["makes"]);
 	const held = workspace.kind === "ready" ? workspace.held : undefined;
 	const action = useAction(held);
 	const make = held?.can.make;
+	const canCreateSource = make && held.data.makes.includes(SourceKind.name);
 	const move = held?.can.move;
 	const rename = held?.can.rename;
 	const [noteDocuments, setNoteDocuments] = useState<Record<string, NoteDocument>>({});
@@ -250,6 +260,20 @@ export function Notebook({
 	function open(id: string) {
 		openMain({ kind: "note", id, focusBody: false });
 	}
+	function openSource(id?: string) {
+		openMain({ kind: "sources", id });
+	}
+	function openSourceLink(id: string, link: string) {
+		openMain({ kind: "note", id, focusBody: false, reveal: { link } });
+	}
+	async function createSource({ title, ...details }: NewSource) {
+		if (!canCreateSource || !make) throw new Error("You do not have permission to create a source here.");
+		const result = await action.run((context) =>
+			make.makeThing({ kind: SourceKind.name, name: title, input: details }, context),
+		);
+		if (result.kind === "done") return result.value.thing;
+		throw new Error(result.kind === "failed" ? result.error : "Another change is in progress.");
+	}
 	function begin(source?: Draft["source"]) {
 		openMain({
 			kind: "draft",
@@ -283,7 +307,15 @@ export function Notebook({
 		if (narrow) closeDrawer();
 	}
 	const mainTitle =
-		main.kind === "list" ? "Notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
+		main.kind === "sources"
+			? "Sources"
+			: main.kind === "list"
+				? "Notes"
+				: main.kind === "draft"
+					? main.source
+						? "Branch"
+						: "New note"
+					: "Note";
 
 	function save(draft: Draft) {
 		if (!make || duplicate || !draft.title.trim() || action.pending) return;
@@ -337,7 +369,9 @@ export function Notebook({
 	const activePane = narrow ? shownOnPhone : layout.focus;
 	const activeView =
 		activePane === paneIds.main
-			? "main"
+			? main.kind === "sources"
+				? "sources"
+				: "main"
 			: activePane === paneIds.graph
 				? "graph"
 				: activePane === paneIds.chat
@@ -349,6 +383,17 @@ export function Notebook({
 	const shownNoteId = mainPaneShown && main.kind === "note" ? main.id : undefined;
 	const mainContent = (
 		<main className={styles.primary}>
+			{main.kind === "sources" && (
+				<SourcesView
+					directory={sourceDirectory}
+					selected={main.id}
+					narrow={narrow}
+					notes={notes}
+					openSource={openSource}
+					openLink={openSourceLink}
+					addSource={canCreateSource ? () => newSourceSheet.open("new-source") : undefined}
+				/>
+			)}
 			{listing.kind === "failed" && <ErrorLine text={listing.error} />}
 			{listing.kind === "unavailable" && <ErrorLine text="Notes are unavailable." />}
 			{main.kind === "list" && (
@@ -384,6 +429,12 @@ export function Notebook({
 							branch={make ? () => begin(active) : undefined}
 							targets={targets}
 							openNote={open}
+							sources={{
+								sources: sourceDirectory.sources,
+								create: canCreateSource ? createSource : undefined,
+								open: openSource,
+								reveal: main.reveal,
+							}}
 							options={noteOptions(activeRow)}
 						/>
 					)}
@@ -533,6 +584,25 @@ export function Notebook({
 	return (
 		<div className={styles.book}>
 			{shareSheet.isOpen("share-notebook") && <ManageDialog workspace={session} onClose={shareSheet.close} />}
+			{sourceDirectory.watchers}
+			{main.kind === "sources" && newSourceSheet.isOpen("new-source") && (
+				<SourcePicker
+					anchor={undefined}
+					selection={undefined}
+					sources={sourceDirectory.sources}
+					createSource={
+						canCreateSource
+							? async (source) => {
+									const id = await createSource(source);
+									openSource(id);
+									return id;
+								}
+							: undefined
+					}
+					linkSource={undefined}
+					onClose={newSourceSheet.close}
+				/>
+			)}
 			{rows.map((row) => (
 				<WatchNote
 					key={row.id}
@@ -551,6 +621,7 @@ export function Notebook({
 						newNote: () => begin(),
 						search: focusSearch,
 						browse: () => openMain(list),
+						browseSources: () => openSource(),
 						canCreate: !!make,
 						share: canShare ? shareNotebook : undefined,
 						openExtra: openView,

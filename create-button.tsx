@@ -7,7 +7,7 @@ export function CreateButton({
 	disabled,
 	onClick,
 }: {
-	label: "New note" | "New notebook";
+	label: "New note" | "New notebook" | "Add source";
 	disabled: boolean;
 	onClick: () => void;
 }) {

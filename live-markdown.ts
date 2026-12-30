@@ -2,6 +2,7 @@ import { syntaxTree } from "@codemirror/language";
 import { EditorState, type Line, type Range, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view";
 
+import { isSourceMarker } from "./source-links.ts";
 import {
 	deletedNoteLabel,
 	linksToDeletedNote,
@@ -122,6 +123,7 @@ function preview(view: EditorView, openNote: (id: string) => void) {
 					if (node.node.parent?.name !== "FencedCode") decorations.push(hidden.range(node.from, node.to));
 					break;
 				case "Link": {
+					if (isSourceMarker(doc.sliceString(node.from, node.to))) return false;
 					const marks = node.node.getChildren("LinkMark");
 					if (marks.length === 4) {
 						decorations.push(hidden.range(marks[0].from, marks[0].to), hidden.range(marks[1].from, node.to));

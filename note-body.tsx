@@ -10,6 +10,7 @@ import { collaboratorCursors, setCollaboratorCursors } from "./collaborator-curs
 import { insertDictation } from "./dictation.ts";
 import { liveMarkdown, setWikiTargets } from "./live-markdown.ts";
 import { NoteDictation } from "./note-dictation.tsx";
+import { type NoteSources, useSourceEditor } from "./source-editor.tsx";
 import type { NoteTargets } from "./wiki-links.ts";
 
 type OpenText = Extract<CollabText, { kind: "open" }>;
@@ -24,6 +25,7 @@ export function NoteBody({
 	renderHeader,
 	targets,
 	openNote,
+	sources,
 }: {
 	text: OpenText;
 	focusBody: boolean;
@@ -31,10 +33,16 @@ export function NoteBody({
 	renderHeader: (dictation: ReactNode) => ReactNode;
 	targets: NoteTargets;
 	openNote: (id: string) => void;
+	sources: NoteSources;
 }) {
 	const { session, writable } = text;
 	const host = useRef<HTMLDivElement>(null);
 	const currentView = useRef<EditorView>(null);
+	const {
+		extensions: sourceExtensions,
+		reveal: revealSource,
+		interface: sourceActions,
+	} = useSourceEditor(currentView, session, sources);
 	const wikiLinks = useRef({ targets, openNote });
 	useLayoutEffect(() => {
 		if (wikiLinks.current.targets !== targets) currentView.current?.dispatch({ effects: setWikiTargets.of(targets) });
@@ -84,6 +92,7 @@ export function NoteBody({
 					syntaxHighlighting(markdownColors),
 					collaboratorCursors,
 					editorTheme,
+					sourceExtensions(),
 					EditorView.updateListener.of((update) => {
 						for (const transaction of update.transactions) {
 							if (!transaction.docChanged || transaction.annotation(fromSession)) continue;
@@ -132,6 +141,7 @@ export function NoteBody({
 			drawCursors(view, cursors, resolveName.current);
 		}
 		currentView.current = view;
+		if (!initialFocus.current) revealSource(view);
 		session.listen({
 			changes(changes) {
 				applyChanges(changes);
@@ -156,7 +166,7 @@ export function NoteBody({
 			session.listen(undefined);
 			view.destroy();
 		};
-	}, [session, resendSelection]);
+	}, [session, resendSelection, sourceExtensions, revealSource]);
 
 	function insertTranscript(transcript: string) {
 		const view = currentView.current;
@@ -169,6 +179,7 @@ export function NoteBody({
 		<>
 			{renderHeader(writable ? <NoteDictation insertTranscript={insertTranscript} /> : null)}
 			<div ref={host} data-text-editor="" />
+			{sourceActions}
 			<Suspense fallback={null}>{refusal && <EditRefusal error={refusal.error} />}</Suspense>
 		</>
 	);

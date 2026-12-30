@@ -43,10 +43,11 @@ function PhoneDock({ open, toggle, shared }: { open: boolean; toggle: () => void
 
 type NotebookRail = {
 	current: NotebookEntry;
-	activeView: ViewName | undefined;
+	activeView: ViewName | "sources" | undefined;
 	newNote: () => void;
 	search: () => void;
 	browse: () => void;
+	browseSources: () => void;
 	canCreate: boolean;
 	share: (() => void) | undefined;
 	openExtra: (pane: ExtraPane) => void;
@@ -106,15 +107,22 @@ export function Rail({
 						{notebook && (
 							<div className={styles.railGroup}>
 								<div className={styles.railLabel}>In this notebook</div>
-								{paneNames.map((name) => {
-									const { title, glyph } = paneChoices[name];
+								{(["main", "sources", "graph", "chat"] as const).map((name) => {
+									const { title, glyph } =
+										name === "sources" ? { title: "Sources", glyph: "notebook" as const } : paneChoices[name];
 									return (
 										<Button
 											key={name}
 											className={styles.railRow}
 											hierarchy="tertiary"
 											aria-current={notebook.activeView === name ? "true" : undefined}
-											onClick={() => (name === "main" ? notebook.browse() : notebook.openExtra(name))}
+											onClick={() =>
+												name === "main"
+													? notebook.browse()
+													: name === "sources"
+														? notebook.browseSources()
+														: notebook.openExtra(name)
+											}
 										>
 											<NotebookGlyph name={glyph} />
 											{title}
@@ -139,6 +147,15 @@ export function Rail({
 								onClick={notebook.newNote}
 							>
 								<NotebookGlyph name="add" />
+							</IconButton>
+							<IconButton
+								className={styles.compactIcon}
+								hierarchy="tertiary"
+								aria-label="Sources"
+								title="Sources"
+								onClick={notebook.browseSources}
+							>
+								<NotebookGlyph name="notebook" />
 							</IconButton>
 							<IconButton
 								className={styles.compactIcon}
