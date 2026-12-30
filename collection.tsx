@@ -1,4 +1,4 @@
-import { Button, ButtonLink, Heading, Text } from "@earendil-works/elanor-react";
+import { Button, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, sessionOf, type Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { A2A_SWITCHES, MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import {
@@ -27,6 +27,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import styles from "./collection.module.css";
 import { CreateButton } from "./create-button.tsx";
+import { KnowledgeList, KnowledgeListRow } from "./knowledge-list.tsx";
 import { type NotebookRailState, Rail, useNotebookRail } from "./navigation.tsx";
 import notebookStyles from "./notebook.module.css";
 import { Notebook } from "./notebook.tsx";
@@ -40,7 +41,6 @@ import {
 	opensInKnowledge,
 	useNotebookDirectory,
 } from "./notebook-directory.tsx";
-import { NotebookGlyph } from "./notebook-glyph.tsx";
 
 const notebooksPane = "notebooks" as PaneId;
 const notebookNetwork = { kind: MessagesKind, from: "here" } as const;
@@ -120,6 +120,7 @@ function NotebookIndex({
 	const links = useLinks();
 	const [arrived, setArrived] = useState(!entry);
 	const [tree, setTree] = useState<PaneNode>(() => paneTree([notebooksPane]));
+	const [query, search] = useState("");
 	const onlyNotebook = !directory.incomplete && directory.entries.length === 1 ? directory.entries[0] : undefined;
 	useEffect(() => {
 		if (arrived || directory.loading) return;
@@ -128,39 +129,43 @@ function NotebookIndex({
 	}, [arrived, directory.loading, links, onlyNotebook]);
 	if (!arrived)
 		return (
-			<main className={styles.start}>
+			<main className={styles.overviewStatus}>
 				<Text>{directory.loading ? "Loading notebooks…" : "Opening notebook…"}</Text>
 			</main>
 		);
+	const matching = directory.entries.filter((notebook) =>
+		notebook.name.toLowerCase().includes(query.trim().toLowerCase()),
+	);
 	const content = (
-		<main className={styles.overviewWork}>
-			<div className={styles.start}>
-				<header className={styles.overviewHeader}>
-					<Heading level={2}>All notebooks</Heading>
-					{create && <CreateButton label="New notebook" disabled={false} onClick={create} />}
-				</header>
-				{directory.loading && <Text>Loading notebooks…</Text>}
-				{directory.incomplete && <ErrorLine text="Some notebooks could not be loaded." />}
-				{!directory.loading && !directory.incomplete && directory.entries.length === 0 && (
-					<Text>{create ? "Create your first notebook to start writing." : "No notebooks yet."}</Text>
-				)}
-				{directory.entries.length > 0 && (
-					<ul className={styles.notebooks}>
-						{directory.entries.map((entry) => (
-							<li key={entry.workspace}>
-								<ButtonLink
-									className={styles.notebook}
-									hierarchy="tertiary"
-									href={links.href({ kind: "workspace", workspace: entry.workspace }, notebookDestination)}
-								>
-									<NotebookGlyph name="notebook" />
-									{entry.name}
-								</ButtonLink>
-							</li>
-						))}
-					</ul>
-				)}
-			</div>
+		<main className={notebookStyles.primary}>
+			<KnowledgeList
+				title="All notebooks"
+				narrow={rail.narrow}
+				search={{ label: "Search notebooks", query, change: search, inputRef: null }}
+				create={create && <CreateButton label="New notebook" disabled={false} onClick={create} />}
+				status={
+					<>
+						{directory.loading && <Text render={<p />}>Loading notebooks…</Text>}
+						{directory.incomplete && <ErrorLine text="Some notebooks could not be loaded." />}
+						{!directory.loading && !directory.incomplete && directory.entries.length === 0 && (
+							<Text render={<p />}>
+								{create ? "Create your first notebook to start writing." : "No notebooks yet."}
+							</Text>
+						)}
+						{directory.entries.length > 0 && matching.length === 0 && (
+							<Text render={<p />}>No matching notebooks.</Text>
+						)}
+					</>
+				}
+			>
+				{matching.map((entry) => (
+					<KnowledgeListRow
+						key={entry.workspace}
+						title={entry.name}
+						open={{ href: links.href({ kind: "workspace", workspace: entry.workspace }, notebookDestination) }}
+					/>
+				))}
+			</KnowledgeList>
 		</main>
 	);
 	const open = panesOf(tree).length > 0;

@@ -198,7 +198,7 @@
 	gap: 4px;
 	min-inline-size: 0;
 }
-:is(.noteArticle, .list, .draft) h2 {
+:is(.noteArticle, .draft) h2 {
 	margin: 0;
 	font-size: 1.3rem;
 	line-height: 1.25;
@@ -242,7 +242,6 @@
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
-.list,
 .draft {
 	display: flex;
 	flex-direction: column;
@@ -251,16 +250,9 @@
 	min-height: 0;
 	overflow: auto;
 }
-.list p,
 .draft p {
 	margin: 0;
 	color: var(--semantic-color-text-secondary);
-}
-.noteRow {
-	justify-content: flex-start;
-	text-align: start;
-	border-block-end: 1px solid var(--line);
-	border-radius: 0;
 }
 .draft :where(input) {
 	width: 100%;
@@ -315,47 +307,13 @@
 	min-height: 0;
 	inline-size: 100%;
 }
-.notesToolbar {
-	display: grid;
-	gap: 12px;
-}
-.list .notesToolbar h2 {
-	font:
-		650 clamp(20px, 4.2vw, 26px) / 1.2 system-ui,
-		sans-serif;
-	letter-spacing: -0.02em;
-}
-.notesActions {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 8px;
-	min-width: 0;
-}
-.notesActions .notesSearch {
-	flex: 1 1 8rem;
-	min-width: 0;
-	border-radius: 4px;
-}
 @media (max-width: 48rem) {
 	.rail .railRow {
 		min-block-size: 42px;
 	}
-	.noteRow {
-		white-space: normal;
-		overflow-wrap: anywhere;
-		text-align: start;
-		max-inline-size: 100%;
-		padding-block: 10px;
-	}
-	.noteRow {
-		padding-inline: 0;
-		flex: none;
-	}
 	.draft p {
 		overflow-wrap: anywhere;
 	}
-	.noteRow,
 	.noteActions button,
 	.linkGroup button,
 	.linksToggle,

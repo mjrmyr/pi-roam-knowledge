@@ -1,4 +1,4 @@
-import { Button, Field, Heading, Input, ProgressiveDisclosure, Search, Text } from "@earendil-works/elanor-react";
+import { Button, Field, Heading, Input, ProgressiveDisclosure, Text } from "@earendil-works/elanor-react";
 import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
 import { type DocumentId, DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
 import { SessionPresence } from "@earendil-works/pi-roam/v1/sessions";
@@ -37,6 +37,7 @@ import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "
 import { Chat } from "./chat.tsx";
 import { CreateButton } from "./create-button.tsx";
 import { Graph } from "./graph.tsx";
+import { KnowledgeList, KnowledgeListRow } from "./knowledge-list.tsx";
 import { AddPane, type NotebookRailState, Rail, type ViewName } from "./navigation.tsx";
 import { NoteBody } from "./note-body.tsx";
 import { useNoteCollaboration } from "./note-collaboration.ts";
@@ -296,39 +297,26 @@ export function Notebook({
 			{listing.kind === "failed" && <ErrorLine text={listing.error} />}
 			{listing.kind === "unavailable" && <ErrorLine text="Notes are unavailable." />}
 			{main.kind === "list" && (
-				<section className={styles.list}>
-					<div className={styles.notesToolbar}>
-						<Heading level={2}>Notes</Heading>
-						<div className={styles.notesActions}>
-							<Search
-								density={narrow ? "default" : "compact"}
-								rootClassName={styles.notesSearch}
-								aria-label="Search notes"
-								placeholder="Search notes"
-								ref={searchField}
-								value={query}
-								onChange={(event) => search(event.target.value)}
-							/>
-							<CreateButton label="New note" disabled={!make} onClick={() => begin()} />
-						</div>
-					</div>
-					{loading && <Text render={<p />}>Loading notes…</Text>}
-					{notes.length === 0 && listing.kind === "ready" && (
-						<Text render={<p />}>No notes yet. Create a note to start.</Text>
-					)}
+				<KnowledgeList
+					title="Notes"
+					narrow={narrow}
+					search={{ label: "Search notes", query, change: search, inputRef: searchField }}
+					create={<CreateButton label="New note" disabled={!make} onClick={() => begin()} />}
+					status={
+						<>
+							{loading && <Text render={<p />}>Loading notes…</Text>}
+							{notes.length === 0 && listing.kind === "ready" && (
+								<Text render={<p />}>No notes yet. Create a note to start.</Text>
+							)}
+						</>
+					}
+				>
 					{notes
 						.filter((note) => `${note.title} ${note.text}`.toLowerCase().includes(query.toLowerCase()))
 						.map((note) => (
-							<Button
-								hierarchy="tertiary"
-								className={`${styles.action} ${styles.noteRow}`}
-								key={note.id}
-								onClick={() => open(note.id)}
-							>
-								{note.title}
-							</Button>
+							<KnowledgeListRow key={note.id} title={note.title} open={{ select: () => open(note.id) }} />
 						))}
-				</section>
+				</KnowledgeList>
 			)}
 			{main.kind === "note" && active && activeRow && (
 				<article key={activeRow.id} className={styles.noteArticle}>

@@ -1,70 +1,9 @@
 .overviewPanes {
 	--semantic-color-background-fill-selected: var(--semantic-color-border-secondary);
 }
-.overviewWork {
-	flex: 1;
-	block-size: 100%;
-	min-inline-size: 0;
-	overflow: auto;
-	padding: clamp(19px, 5vw, 50px);
-}
-.start {
-	display: grid;
-	align-content: start;
-	justify-items: start;
-	gap: 12px;
-	max-inline-size: 504px;
-	margin-inline: auto;
-}
+.overviewStatus,
 .reopenPane {
-	padding: var(--inset);
-}
-.notebooks {
-	display: grid;
-	gap: 2px;
-	width: 100%;
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-.notebook {
-	width: 100%;
-	justify-content: flex-start;
-	gap: 6px;
-	min-block-size: 32px;
-	padding: 5px 6px;
-	border-block-end: 1px solid var(--semantic-color-border-secondary);
-	border-radius: 4px;
-	text-align: start;
-	font:
-		400 0.875rem / 1.5 system-ui,
-		sans-serif;
-	white-space: normal;
-	color: var(--semantic-color-text-primary);
-	--semantic-color-text-information: var(--semantic-color-text-primary);
-	--semantic-color-icon-information: var(--semantic-color-text-primary);
-	overflow-wrap: anywhere;
-}
-.notebook svg {
-	flex: none;
-	inline-size: 16px;
-	block-size: 16px;
-}
-.overviewHeader {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 7px 12px;
-	inline-size: 100%;
-	margin-block-start: 4px;
-}
-.overviewHeader h2 {
-	margin: 0;
-	font:
-		650 clamp(20px, 4.2vw, 26px) / 1.2 system-ui,
-		sans-serif;
-	letter-spacing: -0.02em;
+	padding: 16px var(--inset, 16px);
 }
 .createButton.createButton {
 	gap: 5px;
@@ -172,12 +111,6 @@
 	font-weight: 550;
 }
 @media (max-width: 48rem) {
-	.overviewWork {
-		padding: 19px 15px;
-	}
-	.notebook {
-		min-block-size: 42px;
-	}
 	.switcherMenu [role="menuitem"] {
 		min-block-size: 42px;
 	}
