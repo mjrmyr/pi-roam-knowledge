@@ -1,4 +1,4 @@
-import { Button, Text } from "@earendil-works/elanor-react";
+import { Button, IconButton, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, sessionOf, type Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { A2A_SWITCHES, MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import {
@@ -192,6 +192,17 @@ function NotebookIndex({
 							panes={[{ pane: notebooksPane, title: "Notebooks", closable: true, content }]}
 							tree={tree}
 							focused={notebooksPane}
+							groupEnd={() => (
+								<IconButton
+									className={notebookStyles.action}
+									hierarchy="tertiary"
+									aria-label="Add pane"
+									title="No additional panes available"
+									disabled
+								>
+									<AddIcon />
+								</IconButton>
+							)}
 							onChange={(edit) => setTree((current) => applyPaneEdit(current, edit))}
 							onFocus={() => {}}
 							onClose={(closed) => setTree((current) => closePanes(current, closed, notebooksPane).tree)}
