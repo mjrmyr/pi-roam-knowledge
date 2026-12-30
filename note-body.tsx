@@ -7,7 +7,9 @@ import { type CollabText, ErrorLine, useErrorText, useTargetNames } from "@earen
 import { tags } from "@lezer/highlight";
 import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import { collaboratorCursors, setCollaboratorCursors } from "./collaborator-cursors.ts";
+import { insertDictation } from "./dictation.ts";
 import { liveMarkdown } from "./live-markdown.ts";
+import { NoteDictation } from "./note-dictation.tsx";
 
 type OpenText = Extract<CollabText, { kind: "open" }>;
 type SharedCursor = ReturnType<OpenText["session"]["cursors"]>[number];
@@ -144,9 +146,17 @@ export function NoteBody({
 		};
 	}, [session, resendSelection]);
 
+	function insertTranscript(transcript: string) {
+		const view = currentView.current;
+		if (!view || view.state.readOnly) return;
+		const edit = insertDictation(view.state, transcript);
+		if (edit) view.dispatch(edit);
+	}
+
 	return (
 		<>
 			<div ref={host} data-text-editor="" />
+			{writable && <NoteDictation insertTranscript={insertTranscript} />}
 			<Suspense fallback={null}>{refusal && <EditRefusal error={refusal.error} />}</Suspense>
 		</>
 	);

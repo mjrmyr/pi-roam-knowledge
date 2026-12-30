@@ -125,7 +125,7 @@
 	border-radius: var(--semantic-dimension-radius-small);
 	padding: 4px 8px;
 }
-.writableEditor:focus-within {
+.writableEditor:has([data-text-editor]:focus-within) {
 	border-color: var(--semantic-color-focus-ring);
 	outline: 1px solid var(--semantic-color-focus-ring);
 }
