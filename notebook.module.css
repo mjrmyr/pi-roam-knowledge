@@ -32,12 +32,15 @@
 	box-shadow: none;
 }
 .notebookPalette {
-	--notebook-surface: light-dark(#f4f2eb, #202521);
-	--notebook-paper: light-dark(#fbfaf6, #252b26);
-	--notebook-line: light-dark(#d6d9cd, #3e493f);
-	--notebook-quiet: light-dark(#535e56, #b8c2b5);
-	--notebook-accent: light-dark(#23543f, #b4dbbf);
-	--notebook-selection: light-dark(#dce9df, #324537);
+	--semantic-color-focus-ring: var(--semantic-color-text-primary);
+	--notebook-surface: light-dark(#f7f7f7, var(--semantic-color-background-canvas));
+	--notebook-paper: light-dark(#fff, #181818);
+	--notebook-line: light-dark(#dedede, var(--semantic-color-border-secondary));
+	--notebook-quiet: light-dark(#595959, var(--semantic-color-text-secondary));
+	--notebook-ink: light-dark(#222, var(--semantic-color-text-primary));
+	--notebook-hover: light-dark(#ececec, var(--semantic-color-background-fill-ghost-neutral-hover));
+	--notebook-selection: light-dark(#eee, var(--semantic-color-background-fill-ghost-neutral-hover));
+	--notebook-shadow: light-dark(#0001, #0006);
 }
 .rail.notebookPalette {
 	inline-size: 210px;
@@ -56,7 +59,7 @@
 	flex-direction: column;
 	align-items: center;
 	gap: 4px;
-	padding-block: 8px;
+	padding: 12px 9px;
 }
 .railActions,
 .railGroup {
@@ -73,52 +76,85 @@
 }
 .railGroup + .railGroup {
 	border-block-start: 1px solid var(--notebook-line);
-	padding-block-start: 8px;
+	padding-block-start: 7px;
 }
 .railLabel {
-	padding: 2px 7px;
+	padding: 3px 6px;
 	color: var(--notebook-quiet);
 	font:
-		650 0.625rem / 1.5 system-ui,
+		600 0.6875rem / 1.5 system-ui,
 		sans-serif;
 }
 .rail .railRow {
 	justify-content: flex-start;
 	gap: 6px;
 	min-inline-size: 0;
-	min-block-size: 30px;
-	padding: 6px 7px;
-	border-radius: 5px;
+	min-block-size: 32px;
+	padding: 5px 6px;
+	border-radius: 4px;
 	color: var(--notebook-quiet);
 	font:
-		400 0.75rem / 1.5 system-ui,
+		400 0.875rem / 1.5 system-ui,
 		sans-serif;
 }
 .railRow > svg {
 	flex: none;
-	inline-size: 15px;
-	block-size: 15px;
+	inline-size: 16px;
+	block-size: 16px;
 }
-.rail .railRow:is(:hover, [aria-current="true"], [aria-expanded="true"]) {
-	background: var(--notebook-selection);
-	color: var(--notebook-accent);
+.rail .railRow:hover {
+	background: var(--notebook-hover);
+	color: var(--notebook-ink);
 }
 .rail .railRow[aria-current="true"] {
-	font-weight: 680;
+	background: var(--notebook-selection);
+	color: var(--notebook-ink);
+	font-weight: 550;
 }
 .rail .railFooter {
 	margin-block-start: auto;
-	padding: 12px var(--semantic-dimension-space-padding-medium);
-	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	padding: 12px 8px;
+	border-block-start: 1px solid var(--notebook-line);
 }
 .rail[data-collapsed] .railFooter {
 	align-items: center;
 }
-.rail .homeMark,
-.rail .railFooter [aria-controls="knowledge-sidebar"] {
-	min-width: 32px;
-	min-height: 32px;
-	padding-inline: 0;
+.rail[data-collapsed] .railFooter > div {
+	gap: 4px;
+}
+.rail .footerIcon,
+.rail .compactIcon {
+	inline-size: 32px;
+	min-inline-size: 32px;
+	block-size: 32px;
+	min-block-size: 32px;
+	padding: 0;
+	border-radius: 4px;
+}
+.rail .footerIcon {
+	color: var(--notebook-ink);
+}
+.rail .compactIcon {
+	color: var(--notebook-quiet);
+}
+.rail .footerIcon svg,
+.rail .compactIcon svg {
+	color: inherit;
+}
+.rail .footerIcon svg {
+	fill: currentColor;
+	stroke: none;
+}
+.rail .footerIcon:hover,
+.rail .compactIcon:is(:hover, [aria-expanded="true"]) {
+	background: var(--notebook-hover);
+	color: var(--notebook-ink);
+}
+.rail .shareIcon {
+	inline-size: 24px;
+	min-inline-size: 24px;
+	block-size: 24px;
+	min-block-size: 24px;
 }
 .primary,
 .secondary {
@@ -253,7 +289,7 @@
 .drawer {
 	display: flex;
 	flex-direction: column;
-	inline-size: min(14rem, 82vw);
+	inline-size: min(calc(14rem + 2px), calc(82vw + 2px));
 	block-size: 100dvh;
 	border-radius: 0;
 	padding: max(8px, var(--safe-area-inset-top, 0px)) 0 var(--safe-area-inset-bottom, 0px);
@@ -278,38 +314,32 @@
 	flex: 1;
 	min-height: 0;
 	inline-size: 100%;
-	border: 0;
 }
 .notesToolbar {
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-	align-items: center;
-	gap: 8px 16px;
+	display: grid;
+	gap: 12px;
+}
+.list .notesToolbar h2 {
+	font:
+		650 clamp(20px, 4.2vw, 26px) / 1.2 system-ui,
+		sans-serif;
+	letter-spacing: -0.02em;
 }
 .notesActions {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 8px;
-	flex: 0 1 19rem;
 	min-width: 0;
 }
 .notesActions .notesSearch {
-	flex: 1;
+	flex: 1 1 8rem;
 	min-width: 0;
-	border-radius: 0;
-}
-.notesActions .newNote {
-	flex: none;
-	border-radius: 0;
+	border-radius: 4px;
 }
 @media (max-width: 48rem) {
 	.rail .railRow {
-		--notebook-picker-height: 40px;
-		min-block-size: 40px;
-	}
-	.notesActions {
-		flex: 1;
+		min-block-size: 42px;
 	}
 	.noteRow {
 		white-space: normal;
@@ -325,14 +355,11 @@
 	.draft p {
 		overflow-wrap: anywhere;
 	}
-	.notesActions .newNote,
-	.drawer .railFooter button,
 	.noteRow,
 	.noteActions button,
 	.linkGroup button,
 	.linksToggle,
-	.draftActions button,
-	.rail .homeMark {
+	.draftActions button {
 		min-height: 44px;
 	}
 }

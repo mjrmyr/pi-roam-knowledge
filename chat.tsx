@@ -2,7 +2,8 @@ import { Button } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import { ErrorLine, NotAvailable, useHeld } from "@earendil-works/pi-roam/v1/web";
-import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
+import { firstOffered, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
+import { FirstLogin, useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import {
 	AttachDrop,
 	type ComposerFooterViewProps,
@@ -31,6 +32,8 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 	const conversation = main.kind === "ready" ? main.main : undefined;
 	const feed = useHeld(AgentConversation, conversation === undefined ? undefined : { session, conversation }, NO_READ);
 	const canSend = feed.kind === "ready" && feed.held.can.send !== undefined;
+	const models = useSessionModels(session, "new");
+	const needsProvider = canSend && models.kind === "ready" && !firstOffered(models.rows);
 	const { onShown, error } = useMarkRead(session);
 
 	if (main.kind === "failed") return <ErrorLine text={main.error} />;
@@ -53,6 +56,7 @@ export function Chat({ session, title }: { session: SessionId; title: string }) 
 						session={session}
 					/>
 				</div>
+				{needsProvider && <FirstLogin workspace={session} />}
 				{canSend && conversation !== undefined && (
 					<div className={styles.composer}>
 						<TranscriptDock>

@@ -1,0 +1,98 @@
+.createActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+.create {
+	display: grid;
+	gap: 6px;
+	margin-block-start: 16px;
+}
+.createBackdrop {
+	background: light-dark(#0004, #0008);
+	backdrop-filter: none;
+}
+.createViewport,
+.createDrawerViewport {
+	display: grid;
+	place-items: center;
+	padding: 14px;
+}
+.createDrawerViewport {
+	align-items: end;
+	padding: 0;
+}
+.createSheet[role="dialog"] {
+	--semantic-color-focus-ring: var(--semantic-color-text-primary);
+	--semantic-color-focus-halo: transparent;
+	--semantic-color-text-information: var(--semantic-color-text-primary);
+	--semantic-color-icon-information: var(--semantic-color-text-primary);
+	inline-size: min(100%, 360px);
+	max-block-size: 90dvh;
+	gap: 0;
+	overflow: auto;
+	padding: 14px 16px;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: 6px;
+	background: var(--semantic-color-background-canvas);
+}
+.createDrawer[role="dialog"] {
+	inline-size: 100%;
+	border-radius: 6px 6px 0 0;
+}
+.createHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.createHeader h2 {
+	margin: 0;
+	font:
+		700 0.9375rem / 1.5 system-ui,
+		sans-serif;
+}
+.createHeader .createClose {
+	inline-size: 32px;
+	min-inline-size: 32px;
+	block-size: 32px;
+	color: var(--semantic-color-text-primary);
+}
+.createField.createField {
+	gap: 6px;
+}
+.createField label {
+	font:
+		650 0.75rem / 1.5 system-ui,
+		sans-serif;
+}
+.createField input {
+	min-block-size: 36px;
+	padding: 7px 9px;
+	border-radius: 5px;
+	background: var(--semantic-color-background-canvas);
+	font:
+		400 0.875rem / 1.5 system-ui,
+		sans-serif;
+}
+.createField input:focus-visible {
+	outline: 2px solid var(--semantic-color-text-primary);
+	outline-offset: 2px;
+}
+.createActions .createSubmit,
+.createActions .createCancel {
+	font:
+		650 0.75rem / 1.5 system-ui,
+		sans-serif;
+	padding: 6px 9px;
+	border-radius: 4px;
+}
+.createActions .createSubmit {
+	border: 1px solid var(--semantic-color-border-secondary);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+.createActions .createCancel {
+	font-weight: 400;
+	color: var(--semantic-color-text-secondary);
+}

@@ -12,7 +12,6 @@ import {
 	useAction,
 	useErrorText,
 	useHeld,
-	useNarrowViewport,
 	useSheet,
 	useThing,
 	useThings,
@@ -36,8 +35,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web/layout";
 import { type ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Chat } from "./chat.tsx";
+import { CreateButton } from "./create-button.tsx";
 import { Graph } from "./graph.tsx";
-import { AddPane, Rail, type ViewName } from "./navigation.tsx";
+import { AddPane, type NotebookRailState, Rail, type ViewName } from "./navigation.tsx";
 import { NoteBody } from "./note-body.tsx";
 import { useNoteCollaboration } from "./note-collaboration.ts";
 import styles from "./notebook.module.css";
@@ -153,7 +153,17 @@ type Draft = { kind: "draft"; from: Browse; title: string; source?: { id: string
 type Main = Browse | Draft;
 const list: Browse = { kind: "list" };
 
-export function Notebook({ session, name, canShare }: { session: SessionId; name: string; canShare: boolean }) {
+export function Notebook({
+	session,
+	name,
+	canShare,
+	rail,
+}: {
+	session: SessionId;
+	name: string;
+	canShare: boolean;
+	rail: NotebookRailState;
+}) {
 	const shareSheet = useSheet();
 	useHeld(SessionPresence, { session }, empty);
 	const listing = useThings(session, documents);
@@ -167,10 +177,7 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 		tree: phoneWidth() ? paneTree([paneIds.main]) : openPane(paneTree([paneIds.main]), paneIds.chat, paneIds.main),
 		focus: paneIds.main as PaneId | undefined,
 	}));
-	const narrow = useNarrowViewport();
-	const [railOpen, showRail] = useState(false);
-	const toggleDrawer = useCallback(() => showRail((open) => !open), []);
-	const [railExpanded, expandRail] = useState(true);
+	const { narrow, closeDrawer } = rail;
 	const [query, search] = useState("");
 	const searchField = useRef<HTMLInputElement>(null);
 	const reportDocument = useCallback((id: DocumentId, document: NoteDocument) => {
@@ -205,14 +212,14 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 		main.kind === "draft" && notes.some((note) => note.title.toLowerCase() === main.title.trim().toLowerCase());
 
 	function shareNotebook() {
-		showRail(false);
+		closeDrawer();
 		shareSheet.open("share-notebook");
 	}
 
 	function openMain(next: Main) {
 		setMain(next);
 		setLayout((current) => ({ tree: openPane(current.tree, paneIds.main), focus: paneIds.main }));
-		if (narrow) showRail(false);
+		if (narrow) closeDrawer();
 	}
 	function open(id: string) {
 		openMain({ kind: "note", id, focusBody: false });
@@ -247,7 +254,7 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 					: opened;
 			return { tree, focus: pane };
 		});
-		if (narrow) showRail(false);
+		if (narrow) closeDrawer();
 	}
 	const mainTitle =
 		main.kind === "list" ? "Notes" : main.kind === "draft" ? (main.source ? "Branch" : "New note") : "Note";
@@ -291,7 +298,7 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 			{main.kind === "list" && (
 				<section className={styles.list}>
 					<div className={styles.notesToolbar}>
-						{!narrow && <Heading level={2}>Notes</Heading>}
+						<Heading level={2}>Notes</Heading>
 						<div className={styles.notesActions}>
 							<Search
 								density={narrow ? "default" : "compact"}
@@ -302,15 +309,7 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 								value={query}
 								onChange={(event) => search(event.target.value)}
 							/>
-							<Button
-								hierarchy="tertiary"
-								className={`${styles.action} ${styles.newNote}`}
-								iconStart={<AddIcon />}
-								disabled={!make}
-								onClick={() => begin()}
-							>
-								New note
-							</Button>
+							<CreateButton label="New note" disabled={!make} onClick={() => begin()} />
 						</div>
 					</div>
 					{loading && <Text render={<p />}>Loading notes…</Text>}
@@ -487,18 +486,17 @@ export function Notebook({ session, name, canShare }: { session: SessionId; name
 			))}
 			<div className={styles.body}>
 				<Rail
-					narrow={narrow}
-					expanded={narrow ? railOpen : railExpanded}
-					toggle={narrow ? toggleDrawer : () => expandRail(!railExpanded)}
-					notebook={{ workspace: session, name }}
-					activeView={activeView}
-					closeDrawer={() => showRail(false)}
-					newNote={() => begin()}
-					search={focusSearch}
-					browse={() => openMain(list)}
-					canCreate={!!make}
-					shareNotebook={canShare ? shareNotebook : undefined}
-					openExtra={openView}
+					{...rail}
+					notebook={{
+						current: { workspace: session, name },
+						activeView,
+						newNote: () => begin(),
+						search: focusSearch,
+						browse: () => openMain(list),
+						canCreate: !!make,
+						share: canShare ? shareNotebook : undefined,
+						openExtra: openView,
+					}}
 				/>
 				<div className={styles.work}>
 					{narrow ? (

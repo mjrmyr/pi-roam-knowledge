@@ -1,16 +1,13 @@
-import { Button, ButtonLink, Field, Heading, Input, Text } from "@earendil-works/elanor-react";
+import { ButtonLink, Heading, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, sessionOf, type Workspace, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { A2A_SWITCHES, MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
-	AddIcon,
 	type AppProps,
 	ErrorLine,
 	type Held,
 	MenuBookIcon,
 	NotAvailable,
 	type RouteShape,
-	SheetFrame,
 	useAction,
 	useLinks,
 	useSheet,
@@ -18,12 +15,13 @@ import {
 	useWorkspace,
 	type WorkspaceViewProps,
 } from "@earendil-works/pi-roam/v1/web";
-import { firstOffered, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
-import { FirstLogin, useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useEffect, useRef, useState } from "react";
 import styles from "./collection.module.css";
-import { HomeLink } from "./home-link.tsx";
+import { CreateButton } from "./create-button.tsx";
+import { type NotebookRailState, Rail, useNotebookRail } from "./navigation.tsx";
+import notebookStyles from "./notebook.module.css";
 import { Notebook } from "./notebook.tsx";
+import { CreateNotebook } from "./notebook-creation.tsx";
 import {
 	isNotebook,
 	NotebookPicker,
@@ -33,7 +31,6 @@ import {
 	opensInKnowledge,
 	useNotebookDirectory,
 } from "./notebook-directory.tsx";
-import { notebookView } from "./plugin.ts";
 
 const notebookNetwork = { kind: MessagesKind, from: "here" } as const;
 
@@ -61,6 +58,7 @@ export function Collection({ path, route }: AppProps<KnowledgeRoute>) {
 function NotebookCollection({ workspace, entry }: { workspace: WorkspaceId | undefined; entry: boolean }) {
 	const root = useWorkspace(PI_WORKSPACE, notebookInfo);
 	const directory = useNotebookDirectory();
+	const rail = useNotebookRail();
 	const sheet = useSheet();
 	const held = root.kind === "ready" ? root.held : undefined;
 	const mayCreate = held?.can.make;
@@ -73,40 +71,39 @@ function NotebookCollection({ workspace, entry }: { workspace: WorkspaceId | und
 		>
 			{directory.watchers}
 			{workspace ? (
-				<OpenNotebook key={workspace} workspace={workspace} />
+				<OpenNotebook key={workspace} workspace={workspace} rail={rail} />
 			) : (
 				<NotebookIndex
 					key={entry ? "start" : "overview"}
 					directory={directory}
 					entry={entry}
+					rail={rail}
 					create={mayCreate ? create : undefined}
 				/>
 			)}
-			{mayCreate && held && sheet.isOpen("create-notebook") && (
-				<SheetFrame title="New notebook" onClose={sheet.close}>
-					<CreateNotebook root={held} onClose={sheet.close} />
-				</SheetFrame>
-			)}
+			{mayCreate && held && sheet.isOpen("create-notebook") && <CreateNotebook root={held} onClose={sheet.close} />}
 		</NotebookPicker.Provider>
 	);
 }
 
-function OpenNotebook({ workspace }: { workspace: WorkspaceId }) {
+function OpenNotebook({ workspace, rail }: { workspace: WorkspaceId; rail: NotebookRailState }) {
 	const hold = useWorkspace(workspace, notebookInfo);
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	if (hold.kind === "unavailable") return <NotAvailable />;
 	if (hold.kind === "loading") return <Text>Opening notebook…</Text>;
 	if (!isNotebook(hold.held.data.info)) return <NotAvailable />;
-	return <NotebookBoundary workspace={workspace} held={hold.held} />;
+	return <NotebookBoundary workspace={workspace} held={hold.held} rail={rail} />;
 }
 
 function NotebookIndex({
 	directory,
 	entry,
+	rail,
 	create,
 }: {
 	directory: ReturnType<typeof useNotebookDirectory>;
 	entry: boolean;
+	rail: NotebookRailState;
 	create: (() => void) | undefined;
 }) {
 	const links = useLinks();
@@ -124,100 +121,44 @@ function NotebookIndex({
 			</main>
 		);
 	return (
-		<main className={styles.start}>
-			<HomeLink />
-			<header className={styles.overviewHeader}>
-				<Heading level={2}>All notebooks</Heading>
-				{create && (
-					<Button iconStart={<AddIcon />} onClick={create}>
-						New notebook
-					</Button>
-				)}
-			</header>
-			{directory.loading && <Text>Loading notebooks…</Text>}
-			{directory.incomplete && <ErrorLine text="Some notebooks could not be loaded." />}
-			{!directory.loading && !directory.incomplete && directory.entries.length === 0 && (
-				<Text>{create ? "Create your first notebook to start writing." : "No notebooks yet."}</Text>
-			)}
-			{directory.entries.length > 0 && (
-				<ul className={styles.notebooks}>
-					{directory.entries.map((entry) => (
-						<li key={entry.workspace}>
-							<ButtonLink
-								className={styles.notebook}
-								hierarchy="tertiary"
-								iconStart={<MenuBookIcon />}
-								href={links.href({ kind: "workspace", workspace: entry.workspace }, notebookDestination)}
-							>
-								{entry.name}
-							</ButtonLink>
-						</li>
-					))}
-				</ul>
-			)}
-		</main>
-	);
-}
-
-function CreateNotebook({ root, onClose }: { root: Held<typeof Workspace, typeof notebookInfo>; onClose: () => void }) {
-	const workspace = root.data.info.workspace;
-	const make = root.can.make;
-	const action = useAction(root);
-	const links = useLinks();
-	const defaults = useNearestDefaults(workspace);
-	const models = useSessionModels(workspace, "new");
-	const [name, setName] = useState("");
-	const loading = defaults.kind === "loading" || models.kind === "loading";
-	const model =
-		defaults.kind === "ready" && models.kind === "ready"
-			? (defaults.defaults?.model ?? firstOffered(models.rows))
-			: null;
-	const disabled =
-		!make || !name.trim() || loading || action.pending || defaults.kind === "failed" || models.kind === "failed";
-
-	async function create() {
-		if (disabled) return;
-		const result = await action.run((context) =>
-			make.makeWorkspace(
-				{
-					kind: SessionWorkspace.name,
-					name: name.trim(),
-					input: { shared: false, location: null, model, opensWith: notebookView, nameFromFirstMessage: false },
-				},
-				context,
-			),
-		);
-		if (result.kind === "done") {
-			onClose();
-			links.open({ kind: "workspace", workspace: result.value.workspace }, notebookDestination);
-		}
-	}
-
-	return (
-		<form
-			className={styles.create}
-			onSubmit={(event) => {
-				event.preventDefault();
-				void create();
-			}}
-		>
-			<Field.Root>
-				<Field.Label>Notebook name</Field.Label>
-				<Input maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
-			</Field.Root>
-			<div className={styles.createActions}>
-				<Button type="submit" disabled={disabled}>
-					Create notebook
-				</Button>
-				<Button hierarchy="tertiary" onClick={onClose}>
-					Cancel
-				</Button>
+		<div className={notebookStyles.book}>
+			<div className={notebookStyles.body}>
+				<Rail {...rail} notebook={null} />
+				<main className={styles.overviewWork}>
+					<div className={styles.start}>
+						<Text className={styles.overviewLabel}>Knowledge</Text>
+						<header className={styles.overviewHeader}>
+							<Heading level={2}>All notebooks</Heading>
+							{create && <CreateButton label="New notebook" disabled={false} onClick={create} />}
+						</header>
+						{directory.loading && <Text>Loading notebooks…</Text>}
+						{directory.incomplete && <ErrorLine text="Some notebooks could not be loaded." />}
+						{!directory.loading && !directory.incomplete && directory.entries.length === 0 && (
+							<Text>{create ? "Create your first notebook to start writing." : "No notebooks yet."}</Text>
+						)}
+						{directory.entries.length > 0 && (
+							<ul className={styles.notebooks}>
+								{directory.entries.map((entry) => (
+									<li key={entry.workspace}>
+										<ButtonLink
+											className={styles.notebook}
+											hierarchy="tertiary"
+											iconStart={<MenuBookIcon />}
+											href={links.href(
+												{ kind: "workspace", workspace: entry.workspace },
+												notebookDestination,
+											)}
+										>
+											{entry.name}
+										</ButtonLink>
+									</li>
+								))}
+							</ul>
+						)}
+					</div>
+				</main>
 			</div>
-			{!loading && !model && <FirstLogin workspace={workspace} />}
-			{defaults.kind === "failed" && <ErrorLine text={defaults.error} />}
-			{models.kind === "failed" && <ErrorLine text={models.error} />}
-			<ErrorLine text={action.error} />
-		</form>
+		</div>
 	);
 }
 
@@ -229,9 +170,11 @@ export function NotebookPage({ workspace, held }: WorkspaceViewProps<typeof note
 function NotebookBoundary({
 	workspace,
 	held,
+	rail,
 }: {
 	workspace: WorkspaceId;
 	held: Held<typeof Workspace, typeof notebookInfo>;
+	rail: NotebookRailState;
 }) {
 	const network = useThings(workspace, notebookNetwork);
 	if (network.kind === "failed") return <ErrorLine text={network.error} />;
@@ -241,7 +184,9 @@ function NotebookBoundary({
 	if (!hasNetwork || !opensInKnowledge(held.data.info.opensWith)) {
 		return <SetUpNotebook held={held} hasNetwork={hasNetwork} />;
 	}
-	return <Notebook session={sessionOf(workspace)} name={held.data.info.name} canShare={!!held.can.share} />;
+	return (
+		<Notebook session={sessionOf(workspace)} name={held.data.info.name} canShare={!!held.can.share} rail={rail} />
+	);
 }
 
 function SetUpNotebook({

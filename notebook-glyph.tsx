@@ -14,6 +14,13 @@ const shapes = {
 		</>
 	),
 	add: <path d="M12 5v14M5 12h14" />,
+	search: (
+		<>
+			<circle cx="10" cy="10" r="5" />
+			<path d="m14 14 5 5" />
+		</>
+	),
+	check: <path d="m5 12 4 4L19 6" />,
 	chevron: <path d="m7 10 5 5 5-5" />,
 	notes: <path d="M5 6h14M5 12h14M5 18h10" />,
 	graph: (

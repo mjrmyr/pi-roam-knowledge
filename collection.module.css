@@ -1,11 +1,22 @@
+.overviewWork {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: auto;
+	padding: clamp(19px, 5vw, 50px);
+}
 .start {
 	display: grid;
 	align-content: start;
 	justify-items: start;
 	gap: 12px;
-	max-inline-size: 34rem;
+	max-inline-size: 36rem;
 	margin-inline: auto;
-	padding: clamp(24px, 8vh, 80px) 20px;
+}
+.overviewLabel {
+	font:
+		600 0.6875rem / 1.5 system-ui,
+		sans-serif;
+	color: var(--semantic-color-text-secondary);
 }
 .notebooks {
 	width: 100%;
@@ -18,30 +29,53 @@
 	justify-content: flex-start;
 	text-align: start;
 	white-space: normal;
+	color: var(--semantic-color-text-primary);
+	--semantic-color-text-information: var(--semantic-color-text-primary);
+	--semantic-color-icon-information: var(--semantic-color-text-primary);
 	overflow-wrap: anywhere;
-}
-.create {
-	display: grid;
-	gap: 8px;
 }
 .overviewHeader {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px 16px;
+	gap: 7px 12px;
 	inline-size: 100%;
 }
 .overviewHeader h2 {
 	margin: 0;
+	font:
+		650 clamp(20px, 4.2vw, 26px) / 1.2 system-ui,
+		sans-serif;
+	letter-spacing: -0.02em;
 }
-.createActions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
+.createButton.createButton {
+	gap: 5px;
+	min-block-size: 28px;
+	padding: 5px 7px;
+	border-radius: 5px;
+	color: var(--semantic-color-text-secondary);
+	font:
+		400 0.75rem / 1.5 system-ui,
+		sans-serif;
+	white-space: nowrap;
+}
+.createButton:hover:not(:disabled) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+.createButton svg {
+	flex: none;
+	inline-size: 17px;
+	block-size: 17px;
 }
 .switcher[aria-haspopup] {
-	min-block-size: var(--notebook-picker-height, 32px);
+	color: var(--notebook-ink);
+	font-weight: 650;
+}
+.switcher[aria-expanded="true"] {
+	background: var(--notebook-selection);
+	color: var(--notebook-ink);
 }
 .currentName {
 	flex: 1;
@@ -54,16 +88,20 @@
 .switcherMenu[role="menu"] {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: 0;
 	max-block-size: min(var(--available-height, 50dvh), 26rem);
-	max-inline-size: min(calc(100vw - 24px), 20rem);
-	padding: 5px;
+	max-inline-size: min(calc(100vw - 28px), 310px);
+	padding: 3px;
 	border: 1px solid var(--notebook-line);
-	border-radius: 7px;
+	border-radius: 4px;
 	background: var(--notebook-paper);
+	box-shadow: 0 6px 12px var(--notebook-shadow);
 }
 .alignedMenu {
 	inline-size: var(--anchor-width);
+}
+.compactMenu {
+	min-inline-size: 190px;
 }
 .menuStatus {
 	flex: none;
@@ -80,20 +118,20 @@
 }
 .switcherMenu [role="menuitem"] {
 	gap: 6px;
-	padding: 6px 7px;
-	min-block-size: 30px;
-	border-radius: 5px;
-	color: var(--notebook-quiet);
+	padding: 5px 6px;
+	min-block-size: 29px;
+	border-radius: 4px;
+	color: var(--notebook-ink);
 	font:
-		400 0.75rem / 1.5 system-ui,
+		400 0.8125rem / 1.5 system-ui,
 		sans-serif;
 	white-space: normal;
 	overflow-wrap: anywhere;
 }
 .switcherMenu [role="menuitem"] > span:has(> svg) {
-	flex: 0 0 15px;
-	inline-size: 15px;
-	block-size: 15px;
+	flex: 0 0 16px;
+	inline-size: 16px;
+	block-size: 16px;
 }
 .switcherMenu [role="menuitem"] > span:last-child {
 	padding-inline: 0;
@@ -102,21 +140,26 @@
 }
 .switcherMenu [role="separator"] {
 	background: var(--notebook-line);
+	margin-block: 2px;
+	margin-inline: 0;
 }
 .switcherMenu [role="menuitem"] svg {
-	inline-size: 15px;
-	block-size: 15px;
+	inline-size: 16px;
+	block-size: 16px;
 }
 .switcherMenu [role="menuitem"]:is([aria-current="page"], [data-highlighted]) {
 	background: var(--notebook-selection);
-	color: var(--notebook-accent);
+	color: var(--notebook-ink);
 }
 .switcherMenu [aria-current="page"] {
-	font-weight: 680;
+	font-weight: 550;
 }
 @media (max-width: 48rem) {
+	.overviewWork {
+		padding: 19px 15px;
+	}
 	.switcherMenu [role="menuitem"] {
-		min-block-size: 40px;
+		min-block-size: 42px;
 	}
 	.switcherList {
 		max-block-size: 120px;

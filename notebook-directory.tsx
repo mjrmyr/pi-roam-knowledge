@@ -103,20 +103,20 @@ export function NotebookSwitcher({
 	compact,
 	closeDrawer,
 }: {
-	current: NotebookEntry;
+	current: NotebookEntry | null;
 	compact: boolean;
 	closeDrawer: () => void;
 }) {
 	const { entries, loading, create } = useContext(NotebookPicker);
 	const links = useLinks();
 	const href = useLinkHref();
-	const label = `Switch notebook: ${current.name}`;
+	const label = current ? `Switch notebook: ${current.name}` : "Choose a notebook";
 	return (
 		<Menu.Root>
 			<Menu.Trigger
 				render={
 					compact ? (
-						<IconButton hierarchy="tertiary" aria-label={label} title={label}>
+						<IconButton className={railStyles.compactIcon} hierarchy="tertiary" aria-label={label} title={label}>
 							<NotebookGlyph name="notebook" />
 						</IconButton>
 					) : (
@@ -124,31 +124,28 @@ export function NotebookSwitcher({
 							className={`${railStyles.railRow} ${styles.switcher}`}
 							hierarchy="tertiary"
 							aria-label={label}
-							title={current.name}
+							title={current?.name ?? label}
 						>
 							<NotebookGlyph name="notebook" />
-							<span className={styles.currentName}>{current.name}</span>
+							<span className={styles.currentName}>{current?.name ?? label}</span>
 							<NotebookGlyph name="chevron" />
 						</Button>
 					)
 				}
 			/>
 			<Menu.Portal>
-				<Menu.Positioner
-					side={compact ? "right" : "bottom"}
-					align="start"
-					sideOffset={compact ? 4 : ({ anchor }) => -anchor.height - 17}
-				>
+				<Menu.Positioner side={compact ? "right" : "bottom"} align="start" sideOffset={4}>
 					<Menu.Popup
-						className={`${railStyles.notebookPalette} ${styles.switcherMenu} ${compact ? "" : styles.alignedMenu}`}
+						className={`${railStyles.notebookPalette} ${styles.switcherMenu} ${compact ? styles.compactMenu : styles.alignedMenu}`}
 					>
 						<div className={styles.switcherList}>
 							{entries.map((entry) => (
 								<Menu.LinkItem
 									key={entry.workspace}
 									href={links.href({ kind: "workspace", workspace: entry.workspace }, notebookDestination)}
-									aria-current={entry.workspace === current.workspace ? "page" : undefined}
-									icon={<NotebookGlyph name="notebook" />}
+									aria-current={entry.workspace === current?.workspace ? "page" : undefined}
+									onClick={closeDrawer}
+									icon={<NotebookGlyph name={entry.workspace === current?.workspace ? "check" : "notebook"} />}
 								>
 									{entry.name}
 								</Menu.LinkItem>
@@ -156,7 +153,12 @@ export function NotebookSwitcher({
 							{loading && <div className={styles.menuStatus}>Loading notebooks…</div>}
 						</div>
 						{(entries.length > 0 || loading) && <Menu.Separator />}
-						<Menu.LinkItem href={href(notebookOverview)} icon={<NotebookGlyph name="notebooks" />}>
+						<Menu.LinkItem
+							href={href(notebookOverview)}
+							icon={<NotebookGlyph name="notebooks" />}
+							aria-current={current === null ? "page" : undefined}
+							onClick={closeDrawer}
+						>
 							All notebooks
 						</Menu.LinkItem>
 						{create && (

@@ -10,11 +10,11 @@ import {
 	Menu,
 	PersonAddIcon,
 	PiMark,
-	SearchIcon,
 	useLinkHref,
+	useNarrowViewport,
 } from "@earendil-works/pi-roam/v1/web";
 import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import styles from "./notebook.module.css";
 import { type NotebookEntry, NotebookSwitcher } from "./notebook-directory.tsx";
 import { NotebookGlyph } from "./notebook-glyph.tsx";
@@ -40,44 +40,50 @@ function PhoneDock({ open, toggle, shared }: { open: boolean; toggle: () => void
 	return shared ? null : <TitleBarItem id="mjrmyr.knowledge.rail-open">{rail}</TitleBarItem>;
 }
 
-export function Rail({
-	narrow,
-	expanded,
-	toggle,
-	notebook,
-	activeView,
-	closeDrawer,
-	newNote,
-	search,
-	browse,
-	canCreate,
-	shareNotebook,
-	openExtra,
-}: {
-	narrow: boolean;
-	expanded: boolean;
-	toggle: () => void;
-	notebook: NotebookEntry;
+type NotebookRail = {
+	current: NotebookEntry;
 	activeView: ViewName | undefined;
-	closeDrawer: () => void;
 	newNote: () => void;
 	search: () => void;
 	browse: () => void;
 	canCreate: boolean;
-	shareNotebook: (() => void) | undefined;
+	share: (() => void) | undefined;
 	openExtra: (pane: ExtraPane) => void;
-}) {
+};
+
+export function useNotebookRail() {
+	const narrow = useNarrowViewport();
+	const [drawerOpen, setDrawerOpen] = useState(false);
+	const [railExpanded, setRailExpanded] = useState(true);
+	const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+	const toggle = useCallback(() => {
+		if (narrow) setDrawerOpen((open) => !open);
+		else setRailExpanded((expanded) => !expanded);
+	}, [narrow]);
+	return { narrow, expanded: narrow ? drawerOpen : railExpanded, toggle, closeDrawer };
+}
+
+export type NotebookRailState = ReturnType<typeof useNotebookRail>;
+
+export function Rail({
+	narrow,
+	expanded,
+	toggle,
+	closeDrawer,
+	notebook,
+}: NotebookRailState & { notebook: NotebookRail | null }) {
 	const href = useLinkHref();
 	const shared = useSharedPhoneBar();
 	const home = (
 		<ButtonLink
-			className={`${styles.action} ${styles.homeMark}`}
+			className={`${styles.footerIcon} ${styles.homeMark}`}
 			hierarchy="tertiary"
 			aria-label="Home"
 			title="Home"
 			href={href(homePath([], HomeApp))}
-			iconStart={<PiMark size={20} />}
-		/>
+		>
+			<PiMark size={20} />
+		</ButtonLink>
 	);
 	const sidebar = (
 		<Sidebar.Root
@@ -93,79 +99,85 @@ export function Rail({
 					<div className={styles.railActions}>
 						<div className={styles.railGroup}>
 							<div className={styles.railLabel}>Notebooks</div>
-							<NotebookSwitcher current={notebook} compact={false} closeDrawer={closeDrawer} />
+							<NotebookSwitcher current={notebook?.current ?? null} compact={false} closeDrawer={closeDrawer} />
 						</div>
-						<div className={styles.railGroup}>
-							<div className={styles.railLabel}>In this notebook</div>
-							{paneNames.map((name) => {
-								const { title, glyph } = paneChoices[name];
-								return (
-									<Button
-										key={name}
-										className={styles.railRow}
-										hierarchy="tertiary"
-										aria-current={activeView === name ? "true" : undefined}
-										onClick={() => (name === "main" ? browse() : openExtra(name))}
-									>
-										<NotebookGlyph name={glyph} />
-										{title}
-									</Button>
-								);
-							})}
-						</div>
+						{notebook && (
+							<div className={styles.railGroup}>
+								<div className={styles.railLabel}>In this notebook</div>
+								{paneNames.map((name) => {
+									const { title, glyph } = paneChoices[name];
+									return (
+										<Button
+											key={name}
+											className={styles.railRow}
+											hierarchy="tertiary"
+											aria-current={notebook.activeView === name ? "true" : undefined}
+											onClick={() => (name === "main" ? notebook.browse() : notebook.openExtra(name))}
+										>
+											<NotebookGlyph name={glyph} />
+											{title}
+										</Button>
+									);
+								})}
+							</div>
+						)}
 					</div>
 				</Sidebar.Content>
 			) : (
 				<div className={styles.compactActions}>
-					<NotebookSwitcher current={notebook} compact closeDrawer={closeDrawer} />
-					<IconButton
-						className={styles.action}
-						hierarchy="tertiary"
-						aria-label="New note"
-						title="New note"
-						disabled={!canCreate}
-						onClick={newNote}
-					>
-						<AddIcon />
-					</IconButton>
-					<IconButton
-						className={styles.action}
-						hierarchy="tertiary"
-						aria-label="Search notes"
-						title="Search notes"
-						onClick={search}
-					>
-						<SearchIcon />
-					</IconButton>
-					{shareNotebook && (
-						<IconButton
-							className={styles.action}
-							hierarchy="tertiary"
-							aria-label="Share notebook"
-							title="Share notebook"
-							onClick={shareNotebook}
-						>
-							<PersonAddIcon />
-						</IconButton>
+					<NotebookSwitcher current={notebook?.current ?? null} compact closeDrawer={closeDrawer} />
+					{notebook && (
+						<>
+							<IconButton
+								className={styles.compactIcon}
+								hierarchy="tertiary"
+								aria-label="New note"
+								title="New note"
+								disabled={!notebook.canCreate}
+								onClick={notebook.newNote}
+							>
+								<NotebookGlyph name="add" />
+							</IconButton>
+							<IconButton
+								className={styles.compactIcon}
+								hierarchy="tertiary"
+								aria-label="Search notes"
+								title="Search notes"
+								onClick={notebook.search}
+							>
+								<NotebookGlyph name="search" />
+							</IconButton>
+							{notebook.share && (
+								<IconButton
+									className={`${styles.footerIcon} ${styles.shareIcon}`}
+									hierarchy="tertiary"
+									aria-label="Share notebook"
+									title="Share notebook"
+									onClick={notebook.share}
+								>
+									<PersonAddIcon />
+								</IconButton>
+							)}
+						</>
 					)}
 				</div>
 			)}
 			<Sidebar.Footer className={styles.railFooter} render={<footer />}>
 				<Stack direction={expanded ? "row" : "column"} align="center" gap="small">
 					{expanded && home}
-					{expanded && shareNotebook && (
+					{expanded && notebook?.share && (
 						<IconButton
-							className={styles.action}
+							className={`${styles.footerIcon} ${styles.shareIcon}`}
 							hierarchy="tertiary"
 							aria-label="Share notebook"
 							title="Share notebook"
-							onClick={shareNotebook}
+							onClick={notebook.share}
 						>
 							<PersonAddIcon />
 						</IconButton>
 					)}
 					<Sidebar.Trigger
-						className={styles.action}
+						className={styles.footerIcon}
 						aria-controls="knowledge-sidebar"
 						aria-expanded={expanded}
 						aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
